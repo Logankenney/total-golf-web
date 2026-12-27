@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Total Golf</title><link rel="icon" href="data:,"><link rel="stylesheet" href="pines.css"><link rel="stylesheet" href="tour.css"><link rel="stylesheet" href="flight.css"><link rel="stylesheet" href="play.css"><link rel="stylesheet" href="mees.css"></head>
+<body>
+<canvas id="view"></canvas>
+<div id="start" class="layer">
+<header><strong class="logo"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19"/><path d="M5 28L17 10 22 18 26 13 36 28M13 28L22 18M20 28L26 21 31 28"/></svg>TOTAL GOLF <b>Rev 6</b></strong><button id="book">Course Book</button><button id="history">Shot Lab</button><button id="mees">Mees</button><button id="profile">Clubhouse</button><button id="settings">Settings</button><button id="help">How To Play</button></header>
+<main><small id="seriesName"><i></i> Alpine Series</small>
+<h1>The <em id="titleCourse">Pines</em></h1><p id="tag"></p>
+<nav id="shortcuts" aria-label="Featured modes"><button data-play="quick">Quick Play</button><button data-play="set">Play Through</button><button data-play="rush">Tour Six</button><button data-play="ladder">Target Ladder</button></nav><div class="choice"><select id="venue" aria-label="Round course" hidden><option value="0">The Pines</option><option value="100">The Glades</option></select><select id="mode" aria-label="Choose game mode">
+<option value="quick">Quick Play</option><option value="rush">Tour Six</option><option value="ladder">Target Ladder</option><option value="set">Play Through</option><option value="front">Front Nine</option><option value="back">Back Nine</option><option value="full">Championship 18</option><option value="career">Career Tour</option><option value="match">Match Play</option><option value="range">Driving Range</option><option value="putt">Putting Green</option><option value="pin">Closest To Pin</option><option value="long">Long Drive</option><option value="daily">Daily Challenge</option></select>
+<select id="setSpan" aria-label="Number of holes" hidden><option value="18">18 Holes</option><option value="6">6 Holes</option><option value="3">3 Holes</option></select><select id="setFrom" aria-label="Start hole" hidden></select><select id="course" aria-label="Select hole"></select><select id="sky" aria-label="Course conditions"><option value="clear">Clear Skies</option><option value="dusk">Golden Hour</option><option value="wind">Gusty</option><option value="rain">Rain</option></select></div>
+<div id="party"><div id="players" role="group" aria-label="Number of players"><button data-players="1" aria-pressed="true">1 Player</button><button data-players="2" aria-pressed="false">2 Players</button><button data-players="net" aria-pressed="false" hidden>2 Devices</button></div><div id="names" hidden><label><i></i><input id="name0" maxlength="12" autocomplete="off" spellcheck="false" aria-label="Name of player 1"></label><label><i></i><input id="name1" maxlength="12" autocomplete="off" spellcheck="false" aria-label="Name of player 2"></label></div></div>
+<p id="desc"></p><div id="lobby" hidden></div>
+<div class="row"><button class="gold" id="play" disabled>Loading Course…</button><button id="resume" hidden>Resume</button></div>
+</main><aside id="scout"><button id="openScout" aria-label="Open selected course in the Course Book"><img id="scoutImage" alt=""><span><small id="scoutId"></small><strong id="scoutName"></strong><em>View course book ↗</em></span></button></aside><footer><button id="legacy">Classic &amp; Mini Golf ↗</button><button id="film">▷ &nbsp; The Pines film</button><span>Total Golf Rev 6</span></footer>
+</div>
+<section id="game" class="layer" hidden>
+<header id="card"><button id="more" aria-label="Menu" aria-expanded="false">☰</button><div><small id="holelabel"></small><b id="name"></b></div><div><small id="scorelabel">Stroke</small><b id="count"></b></div><div><small id="pinLabel">To Pin</small><b id="distance"></b></div><div><small>Lie</small><b id="lie"></b></div><div><small>Wind</small><b><span id="dir">↑</span> <span id="wind"></span></b></div><div id="clubcell"><small>Club</small><b id="clubname"></b></div></header>
+<div id="menu" hidden><button id="score">Scorecard</button><button id="yardage">Course Book</button><button id="logbook">Shot Lab</button><button id="setup">Settings</button><button id="keys">How To Play</button><button id="sound">Sound On</button><button id="home">Leave Round</button><button id="walk">Explore green</button><button id="meeEdit">Edit Mee</button></div>
+<div id="side">
+<div id="duo" hidden></div>
+<div id="event" hidden></div>
+<div id="cams"><button id="assist">Caddie</button><button id="fly">Flyover</button><button id="replay" hidden>Replay</button></div>
+<div id="tools"><button id="first" aria-pressed="false">First Person</button><button id="preview" aria-pressed="false">Shot Preview</button><button id="drills" hidden>Drills</button></div>
+<div id="zoomer" hidden><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomTarget">Landing</button><button id="zoomFit">Whole Hole</button></div>
+<div id="forecast" hidden></div>
+</div>
+<div id="telemetry" hidden><div class="fcTitle"><span id="stageText">Flight</span><b id="flightTime"></b></div><div class="cStats"><div><small>Distance</small><span id="travel"></span></div><div><small>Height</small><span id="heightNow"></span></div><div><small>Speed</small><span id="mphNow"></span></div></div><progress max="1" value="0" id="travelBar"></progress></div>
+<button id="mapwrap" aria-pressed="false" aria-label="Open the aerial view"><canvas id="map" width="320" height="520"></canvas><span id="mapNote">Open Aerial</span></button>
+<canvas id="sight" hidden></canvas>
+<canvas hidden id="gauge" role="img" aria-label="Shot gauge. Press to start, press again to set power."></canvas>
+<div id="callout" role="status" hidden></div><div id="turn" role="status" hidden><b></b><span></span></div><div id="receipt" hidden></div>
+<div id="tourbar" hidden><button id="orbitL" aria-label="Orbit left">←</button><span id="orbitName"></span><button id="orbitR" aria-label="Orbit right">→</button><button id="orbitZoom">Zoom in</button><button id="returnTee">Back to shot</button></div>
+<div id="target"><span>⚑</span><b></b></div><div id="mate" hidden></div>
+<div id="toast" hidden></div>
+<div id="hud"><div id="deck" hidden><button id="freeze">Pause</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek replay"><select id="rate" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select><select id="lens" aria-label="Replay camera"><option>Side</option><option>Chase</option><option>Drone</option></select></div>
+<div id="panel"><div id="plan">
+<div class="pair"><small>Club &nbsp; <span id="stock"></span></small><select id="club" aria-label="Club"></select></div>
+<div class="pair"><small>Aim &nbsp; <span id="angle"></span></small><div class="row"><button id="left" aria-label="Aim left">−</button><button id="pinAim">Pin</button><button id="right" aria-label="Aim right">+</button></div></div>
+<div class="pair power"><small>Target <output id="pct"></output> <span id="project"></span></small><input id="power" aria-label="Power" type="range" min="1" max="100"></div>
+<div class="pair shape" id="shaper"><div class="shapeHead"><small>Shape &nbsp; <span id="shapeSay"></span></small><select id="shape" aria-label="Shot shape"><option value="straight">Straight</option><option value="draw">Draw</option><option value="fade">Fade</option><option value="punch">Punch</option><option value="loft">High</option><option value="custom" hidden>Custom</option></select></div><label><i id="curveL"></i><input id="curve" aria-label="Curve, left to right" type="range" min="-100" max="100" step="5" value="0"><i id="curveR"></i></label><label><i>Low</i><input id="loft" aria-label="Height, low to high" type="range" min="-100" max="100" step="5" value="0"><i>High</i></label></div></div>
+<div id="steps"><div id="stepText"><b id="stepTitle" aria-live="polite"></b><span id="stepSay"></span></div><div id="bar"><i id="barFill"></i><i id="barRisk"></i><i id="barMark"></i></div><div class="row"><button hidden id="backspin">Backspin</button><button hidden id="abort">Cancel</button></div></div>
+<div class="strike"><button id="swing" class="gold">Swing</button></div></div>
+<div class="hint" id="hint"></div></div>
+</section>
+<dialog id="atlas"><header><small>Course Book &nbsp; · &nbsp; <span id="layouts"></span></small><button id="closeBook">Close</button></header>
+<div class="browse"><select id="series" aria-label="Course book collection"></select><select id="page" aria-label="Course book hole"></select><button id="prev" aria-label="Previous hole">‹</button><button id="next" aria-label="Next hole">›</button></div>
+<img id="plate" alt="Aerial course view"><div id="elevation"></div><div id="editRow" hidden><b id="editTag" class="tag">Edited</b><span id="editInfo"></span><button id="playEdited" aria-pressed="false">Play Edited</button><button id="playOriginal" aria-pressed="false">Play Original</button></div><p id="editNote" role="status" hidden></p><footer><span id="folio"></span><button id="importEdit">Import Edit</button><input id="editFile" type="file" accept=".json,application/json" hidden><button id="playHere" class="gold">Play This Hole</button></footer></dialog>
+<dialog id="cinema"><video controls muted playsinline preload="none" src="kit/Total-Golf-v5-Pines.mp4" poster="kit/Total-Golf-v5-Studio.png"></video><button id="endfilm">Close</button></dialog><dialog id="modal"><img id="tourArt" alt="Total Golf Tour Edition" src="kit/Total-Golf-v5-Studio.png" hidden><div id="info"></div><div class="row" id="actions"></div></dialog>
+<dialog id="meeLab" aria-label="Edit your Mee"></dialog>
+<div id="err" hidden></div>
+<script>window.addEventListener('error',e=>{if(e.message){let a=document.getElementById('err');a.hidden=false;a.textContent=e.message+' · '+(e.lineno||'')}})</script>
+<script type="module" src="pines.js"></script></body></html>

@@ -1,0 +1,35 @@
+:root{--gold:#ffda83;--glass:#061f20ed}
+#start{padding:3.6vh 5vw 2.4vh}
+#start.cover{background-image:linear-gradient(90deg,#041c1bf5,#09211d99 32%,transparent 74%),linear-gradient(0deg,#041614ee,transparent 40%,transparent 73%,#071d1bc7),url('pines-cover.png')}
+#start header{border-bottom:1px solid #fffae33d;padding-bottom:2.5vh}
+#start .logo{letter-spacing:.2em}#start .logo b{border:1px solid #ffda8388;padding:1px 6px;border-radius:5px;font-size:12px;letter-spacing:.04em;color:var(--gold)}
+#start header button,footer button{font-size:14px;font-weight:550}#start header button:hover,footer button:hover{color:var(--gold)}
+#start main{margin:3vh 0 4vh}
+#start h1{font:400 clamp(62px,8vw,156px)/1 Georgia,serif;letter-spacing:-.065em;margin:14px 0}
+#start h1 em{color:#fff8e5}
+#start #seriesName{letter-spacing:.3em}#tag{letter-spacing:.075em;color:#f6f6e7;font-size:15px;margin-bottom:4.4vh}
+#shortcuts{display:flex;gap:22px;margin:0 0 18px}
+#shortcuts button{background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 0;color:#dee7db;letter-spacing:.015em}
+#shortcuts button[aria-pressed=true],#shortcuts button:hover{color:var(--gold);border-bottom-color:var(--gold)}
+#start .choice select{font-size:14px;background:#061e1fea;padding:12px 10px;border-color:#f7ffe742}
+#start #desc{max-width:590px;color:#f9fff1;margin:13px 0 19px}
+#start #play{display:flex;align-items:center;justify-content:space-between;border-radius:8px;box-shadow:0 6px 25px #051e1855}
+#play:after{content:'⟶';font-size:21px;line-height:1;margin-left:14px}
+#scout{right:5vw;bottom:16vh;width:clamp(235px,21vw,360px)}
+#openScout{background:#041e1de6;backdrop-filter:blur(10px);border-color:#ecfae247;border-radius:10px}#openScout span{padding:15px 18px}
+#openScout img{aspect-ratio:1.95}#openScout strong{font:italic 28px Georgia,serif}
+footer{border-top:1px solid #ffeec535;padding-top:1vh}#start footer span{margin-left:auto;letter-spacing:.2em;font-size:10px}
+#film{margin-left:2vw}#cinema{width:min(1100px,94vw);padding:12px}#cinema video{display:block;width:100%;max-height:72vh;margin-bottom:10px}
+#modal:has(video){width:min(840px,95vw)}#info h2{font-style:italic}
+#target{white-space:nowrap}#game #card #holelabel{white-space:nowrap}
+#game #card,#game #panel,#game #mapwrap,#receipt{border-radius:10px}#game #panel{background:linear-gradient(120deg,#061b1ceb,#092d2aed)}
+@media(max-width:740px){#start{padding:20px}#start .logo{width:100%}#start header{flex-wrap:wrap;gap:4px}#start header button{padding:4px 6px 4px 0;font-size:12px}
+#start .choice select{max-width:100%;padding:10px;font-size:13px}#start #desc{font-size:13px}#shortcuts{gap:16px;font-size:13px}#start #tag{font-size:13px}#start footer span{display:none}}
+@media(max-height:660px){#start main{margin:15px 0}#start h1{font-size:60px}#tag{margin-bottom:12px}}
+
+#start.lowland.cover{background-image:linear-gradient(90deg,#041c1bf5,#09211d92 35%,transparent 79%),linear-gradient(0deg,#041614ed,transparent 34%,transparent 77%,#071d1b9c),url('kit/Glades-Dawn.png')}
+#tourArt{display:block;width:100%;height:auto;border-radius:12px;margin-bottom:14px}
+#modal[open]:has(#tourArt:not([hidden])){width:min(96vw,870px);display:grid;grid-template-columns:1fr 1.12fr;gap:0 26px;align-items:center}
+#modal[open]:has(#tourArt:not([hidden])) #tourArt{grid-row:1/3}
+#modal[open]:has(#tourArt:not([hidden])) #actions{grid-column:2;margin-top:12px}
+@media(max-width:720px){#modal[open]:has(#tourArt:not([hidden])){display:block}#tourArt{margin-inline:auto;max-width:340px}}

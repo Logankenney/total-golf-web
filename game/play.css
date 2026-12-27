@@ -1,0 +1,76 @@
+/* Rev 6 layout for the round screen: Rev 4 controls, the Rev 5 tools and the Rev 6 aerial together.
+   Loaded last. The swing button's place is set in pines.css and nothing here may move it. */
+#side{position:absolute;top:calc(var(--pad) + 76px);left:var(--pad);display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:340px;z-index:1}
+#game.busy #side,#game:has(#menu:not([hidden])) #side{display:none}
+#side #tools,#side #cams,#side #zoomer{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
+#side #zoomer,#side #cams{position:static;flex-direction:row}
+#game #side button{background:var(--glass);min-height:40px;font-size:13px;padding:8px 12px}
+#game #side button:hover{color:var(--gold)}
+#game #side [aria-pressed=true]{background:var(--gold);color:#09211c}
+#game #side #zoomIn,#game #side #zoomOut{font-size:20px;padding:2px 0;min-width:46px}
+#event{font-size:13px;line-height:1.5;background:var(--glass);border-radius:9px;padding:7px 13px;border:1px solid var(--line);color:var(--gold);font-weight:600}
+#forecast{font-size:13px;line-height:1.65;border-radius:10px;border:1px solid var(--line);pointer-events:auto;width:298px}
+#telemetry,#deck{z-index:1}#telemetry progress{appearance:none;border:0}
+/* The replay controls sit on top of the action box, whatever height it has. */
+#deck{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;margin:0 auto 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#062522ed;pointer-events:auto}
+#deck input{width:min(32vw,385px);min-width:60px;accent-color:var(--gold)}
+#game #deck :is(button,select){background:var(--glass);min-height:40px;font-size:13px;padding:7px 11px}
+#receipt{margin-top:18px}#game #menu{max-height:calc(100vh - 115px);overflow-y:auto}
+/* Shape: one quick pick, two sliders */
+.shapeHead{display:flex;align-items:center;justify-content:space-between;gap:8px;height:24px;margin-bottom:3px}
+#game #panel .shapeHead small{margin:0;white-space:nowrap}
+#game #panel #shape{min-height:24px;height:24px;padding:0 4px;font-size:12px;width:78px;flex:none}
+/* Wide screens keep Caddie, Flyover and Replay beside the hole map, as before. */
+@media(min-width:1301px){#side #cams{position:fixed;top:calc(var(--pad) + 9px);right:calc(var(--pad) + 176px)}}
+@media(max-width:980px){#game #panel #shape{height:32px;min-height:32px;width:110px}.shapeHead{height:34px}}
+@media(max-width:700px){
+ #side{top:calc(var(--pad) + 74px);max-width:calc(100vw - 2*var(--pad) - 17vh*.62 - 30px);gap:5px}
+ #game #side button{padding:6px 9px;font-size:12px;min-height:38px}
+ #forecast{width:auto;max-width:210px}
+ #telemetry{top:calc(var(--pad) + 74px)}
+ #deck{gap:4px;padding:5px}#game #deck :is(button,select){padding:5px}
+}
+@media(max-width:740px),(max-height:670px){
+ #forecast svg{display:none}#game #forecast{padding:7px 9px}
+ #forecast .cStats{gap:8px;font-size:12px}#forecast .fcTitle,#forecast small{font-size:9px}#forecast .fcTitle span{display:none}
+ #game #forecast button{font-size:11px;margin-top:3px;min-height:30px;padding:3px}
+ #game #telemetry{padding:8px;min-width:0;width:155px}#telemetry .cStats{font-size:12px;gap:4px}#telemetry .cStats div:nth-child(3){display:none}
+}
+@media(max-width:740px){#game #card{flex-wrap:nowrap;gap:6px;min-height:58px}#game #card b{font-size:12px}#game #name{max-width:68px}#game #card small{font-size:8px;white-space:nowrap}#game #more{width:33px}}
+/* The tall gauge stops short of the action box and clears the hole map. */
+@media(min-width:981px){#gauge{height:calc(100vh - var(--pad) - 74px - 166px)}}
+@media(max-width:980px) and (min-width:701px){#gauge{right:calc(var(--pad) + 24vh*.616 + 26px);height:calc(100vh - var(--pad) - 74px - 318px)}.lefty #gauge{right:auto}}
+@media(max-width:700px){#gauge{top:calc(var(--pad) + 114px + 17vh);height:calc(100vh - var(--pad) - 114px - 17vh - 330px)}}
+/* Two devices */
+#start #players button[hidden],#names label[hidden],#lobby[hidden]{display:none}
+#lobby{display:grid;gap:8px;margin:0 0 14px;max-width:560px}
+#lobby div{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#061e1fea;border:1px solid var(--gold);border-radius:8px;padding:8px 8px 8px 14px;font-size:15px}
+#start #lobby button{min-height:40px;padding:6px 18px;flex:none;color:#102b24}
+#game.watching #side :is(#cams,#tools,#zoomer,#forecast),#game.apart #yardage{display:none}
+#game.watching #mapNote{visibility:hidden}#game.watching #plan{visibility:hidden}#panel[data-stage=watch] #steps{visibility:visible}
+#game #panel[data-stage=watch] #swing{background:#17423a;color:#fffdf3;border:1px solid #ffffff59}
+@media(max-width:980px){#game.watching #plan{display:none}}
+/* Two players */
+#party{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center}#party[hidden],#players[hidden],#names[hidden],#duo[hidden],#turn[hidden],#mate[hidden]{display:none}
+#players{display:flex;border:1px solid #f7ffe742;border-radius:8px;overflow:hidden;background:#061e1fea}
+#start #players button{border:0;border-radius:0;background:none;min-height:44px;padding:8px 16px;font-size:14px}
+#start #players [aria-pressed=true]{background:var(--gold);color:#102b24}
+#names{display:flex;gap:10px}#names label{display:flex;align-items:center;gap:9px;background:#061e1fea;border:1px solid #f7ffe742;border-radius:8px;padding:0 12px}
+#names i,#duo i,.pair2 i{all:unset;width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
+#names input{all:unset;width:118px;height:42px;font-size:16px;cursor:text}#names label:focus-within{border-color:var(--gold)}
+#duo{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:270px;font-variant-numeric:tabular-nums}
+#game #duo small{display:block;padding:0 6px 4px;color:var(--gold);font-size:13px}
+#duo div{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(34px,auto);gap:9px;align-items:center;padding:4px 6px;border-radius:6px;font-size:14px}
+#duo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#duo span{font-size:12px;color:#d6e7dc}#duo em{font-style:normal;font-weight:700;text-align:right}
+#duo .on{background:#ffffff1f}
+#turn{position:absolute;left:50%;top:21%;transform:translate(-50%,-50%);z-index:2;text-align:center;padding:14px 34px 16px;border-radius:12px;background:var(--glass);border:2px solid var(--seat);max-width:min(560px,88vw);animation:turnIn .38s cubic-bezier(.2,.9,.3,1)}
+#turn b{display:block;font:italic 700 clamp(26px,3.2vw,44px)/1.15 "Segoe UI",Arial,sans-serif;color:var(--seat)}#turn span{font-size:15px;color:#e6efe8}
+@keyframes turnIn{from{opacity:0;transform:translate(-50%,-90%)}}.still #turn{animation:none}
+#mate{position:absolute;transform:translate(-50%,14px);padding:3px 10px;border-radius:6px;background:var(--glass);border-bottom:2px solid var(--seat);font-size:13px;font-weight:650;white-space:pre;z-index:0}
+.pair2 td{font-size:16px}.pair2 td:first-child{font-weight:700}.pair2 i{margin-right:10px}
+#game #card #scorelabel{white-space:nowrap}
+#classic{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#102b24}
+@media(max-width:700px){#duo{width:178px;padding:5px}#duo div{gap:6px;font-size:12px;padding:3px 5px}#duo span{display:none}#game #duo small{font-size:11px}#duo div{grid-template-columns:auto minmax(0,1fr) auto}#turn{top:33%;padding:10px 20px}#names input{width:92px}#game #card #scorelabel{max-width:74px;overflow:hidden;text-overflow:ellipsis}#mate{font-size:11px}}
+
+/* Four featured modes: on a narrow screen they take a second line instead of running off the side. */
+#shortcuts{flex-wrap:wrap;row-gap:2px}

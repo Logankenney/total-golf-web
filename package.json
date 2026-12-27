@@ -1,0 +1,11 @@
+{
+  "name": "total-golf-web",
+  "version": "6.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build-site.mjs",
+    "start": "npm run build && npx --yes http-server@14.1.1 dist -p 8080 -c-1",
+    "test": "node game/tools/test-physics.mjs && node game/tools/test-flight.mjs && node game/tools/test-shape.mjs && node game/tools/test-mees.mjs"
+  }
+}

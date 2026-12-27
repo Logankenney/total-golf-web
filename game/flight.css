@@ -1,0 +1,20 @@
+#forecast{max-width:298px;padding:12px 14px 10px;background:linear-gradient(130deg,#071d21fa,#123532f2);color:#f5f7ec;font-variant-numeric:tabular-nums}
+#forecast .fcTitle,#telemetry .fcTitle{display:flex;justify-content:space-between;font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:.13em;color:#8aebd7;align-items:center}
+#forecast .fcTitle b{color:var(--gold)}
+#forecast .cStats,#telemetry .cStats{display:flex;justify-content:space-between;gap:12px;font-weight:650;font-size:17px;line-height:1.35}
+#forecast small,#telemetry small{font-weight:500;font-size:10px;color:#c2d4ce;letter-spacing:.08em;margin:1px 0;text-transform:uppercase}
+#forecast svg{width:100%;display:block;margin:2px 0 6px}
+#game #forecast button{flex:1;padding:6px;font-size:12px;margin-top:8px;min-height:34px;color:#fef6d6;background:#ffffff0b}
+#game #forecast button:hover,#game #forecast button[aria-pressed=true]{background:#2d6157;color:#fef6d6}
+#forecast .lineTools{display:flex;gap:6px}
+#telemetry{position:absolute;top:calc(var(--pad) + 81px);left:var(--pad);border-radius:12px;border:1px solid #bffbeb44;background:#062522eb;min-width:255px;padding:12px 16px;box-shadow:0 6px 24px #03191a33;font-variant-numeric:tabular-nums}
+#telemetry .cStats{margin-top:8px}
+#telemetry progress{display:block;height:4px;width:100%;margin-top:11px;accent-color:#64e8cb}
+#telemetry progress::-webkit-progress-bar{background:#33584f;border-radius:4px}
+#telemetry progress::-webkit-progress-value{background:#6fecd4;border-radius:4px}
+#game.inFlight #card,#game.inFlight #mapwrap{opacity:.9}
+#game.inFlight #callout{top:24%;font-size:clamp(24px,3.2vw,42px)}
+#game #target{background:#062522eb}
+#game #target.landingLabel{color:#91ffe3}
+#game #target.landingLabel span{display:none}
+#game #target.landingLabel::after{border-top-color:#062522}
