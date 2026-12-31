@@ -1,5 +1,7 @@
 # Total Golf (web)
 
+**Play: https://logankenney.github.io/total-golf-web/**
+
 Total Golf Rev 6 as a static website: a 3D golf game that runs in the browser, with no server code and no build dependencies. Rev 6 includes everything from the earlier revisions.
 
 ## Play it on your computer
@@ -14,13 +16,9 @@ Then open http://localhost:8080. Opening `index.html` by double-clicking does no
 
 ## Deploy
 
-Every push to `main` runs the physics tests and builds the site. Publishing to GitHub Pages stays off until you turn it on:
+Every push to `main` runs the physics tests, builds the site and publishes it to GitHub Pages. Pull requests are tested and built, not published.
 
-1. Settings > Pages > Source: **GitHub Actions**.
-2. Settings > Secrets and variables > Actions > Variables: add `DEPLOY_PAGES` with the value `true`.
-3. Actions > Test and deploy > **Run workflow**.
-
-On GitHub Free, Pages needs a public repository. The published site is public in any case.
+To pause publishing, set the repository variable `DEPLOY_PAGES` (Settings > Secrets and variables > Actions > Variables) to `false`. In a copy of this repo, set it to `true` and choose **GitHub Actions** under Settings > Pages > Source.
 
 For another static host (Netlify, Cloudflare Pages, Render): build command `npm run build`, publish folder `dist`.
 

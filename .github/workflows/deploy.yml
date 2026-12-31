@@ -24,7 +24,7 @@ jobs:
         with:
           path: dist
 
-  # Off until the repository variable DEPLOY_PAGES is set to true, so nothing goes public by accident.
+  # Runs only while the repository variable DEPLOY_PAGES is true.
   deploy:
     if: github.event_name != 'pull_request' && vars.DEPLOY_PAGES == 'true'
     needs: build
