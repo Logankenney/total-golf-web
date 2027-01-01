@@ -137,6 +137,10 @@ export const SURFACE={
  fairway:{mu:.6,slide:.42,roll:1.15,tilt:.011,floor:.18,e:1,plough:.35},tee:{mu:.6,slide:.42,roll:1.15,tilt:.011,floor:.18,e:1,plough:.35},
  rough:{mu:.7,slide:.6,roll:3.4,tilt:.014,floor:.1,e:.6,plough:.5},sand:{mu:.8,slide:.8,roll:7.5,tilt:.02,floor:.02,e:.12,plough:.8}
 }
+// Sand on a steep face gives way: a ball there trickles back to the floor. FACE: rise per metre where this starts and where
+// it is complete, and the share of the rolling resistance that is left. An estimate, near the angle at which dry sand slides.
+export const FACE={from:.28,to:.48,keep:.2}
+export const face=(s,gx,gd)=>{const k=smooth((hypot(gx,gd)-FACE.from)/(FACE.to-FACE.from));return k?{...s,roll:s.roll*(1-(1-FACE.keep)*k)}:s}
 export const stimpDecel=ft=>1.83**2/(2*ft*.3048)
 // firm runs from -1 (soft) to 1 (firm).
 export function surface(lie,{stimp=10.5,wet=false,firm=0}={}){
@@ -289,7 +293,7 @@ export function simulateReal(h,ball,shot,env={}){
   let s=surface(surf,env),was=surf
   for(let j=0;j<14400;j++){
    const [gx,gd]=slopeAt(),px=p[0],pd=p[2]
-   if(!groundStep(b,gx,gd,s,DT))break
+   if(!groundStep(b,gx,gd,surf==='sand'?face(s,gx,gd):s,DT))break
    p[0]+=v[0]*DT;p[2]+=v[2]*DT;t+=DT;p[1]=h.height(p[0],p[2]);trees()
    if(!contact())break
    if(surf!==was){s=surface(surf,env);was=surf}

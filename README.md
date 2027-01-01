@@ -32,9 +32,9 @@ For another static host (Netlify, Cloudflare Pages, Render): build command `npm 
 ## Folders
 
 - `game/`: the game. `game/tools/` holds its tests and is left out of the published site.
-- `tools/build-site.mjs`: makes `dist/`, about 113 MB. No file is over 7 MB, so Git LFS is not needed.
+- `tools/build-site.mjs`: makes `dist/`, about 183 MB. No file is over 7 MB, so Git LFS is not needed.
 - `docs/`: controls, physics and course notes, copied from the desktop edition.
 
 ## Credits
 
-Glades terrain: USGS. Outlines: © OpenStreetMap contributors (ODbL). three.js (MIT) and Rapier (Apache 2.0).
+Course terrain: USGS and Scottish Government LiDAR (details in the Course Book and `docs/COURSES.md`). Outlines: © OpenStreetMap contributors (ODbL), by way of Overture Maps. three.js (MIT) and Rapier (Apache 2.0).

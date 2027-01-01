@@ -2,6 +2,7 @@
 // Holes and settings live here. Ball flight is physics-real.js, or links.arcade.js (the original model) when Arcade is chosen.
 import {surveyHole,editedHole,editId} from './survey.js'
 import {active} from './edits.js'
+import {sculpt,finer,wavy,edge,distances,collar} from './traps.js'
 import * as arcade from './links.arcade.js'
 import {simulateReal,assumedShot,noise,gauss,YD,PUTT_MAX,LEVELS,deliver,fromTiming,flatShot,air,slopeLie,ballTemperature,AERO} from './physics-real.js'
 import {risk,stray,safe,TUNE} from './swing.js'
@@ -54,8 +55,8 @@ export function readAtlas(buf){
  }
  if(off!==buf.byteLength)throw Error('Terrain atlas incomplete')
 }
-function sample({e,n,w},x,d){
- const u=clamp(x+100,0,w-1),v=clamp(d+15,0,n-1),a=min(w-2,Math.floor(u)),b=min(n-2,Math.floor(v)),i=b*w+a,s=u-a,t=v-b
+function sample({e,n,w,cell=1},x,d){
+ const u=clamp((x+100)/cell,0,w-1),v=clamp((d+15)/cell,0,n-1),a=min(w-2,Math.floor(u)),b=min(n-2,Math.floor(v)),i=b*w+a,s=u-a,t=v-b
  return s+t<=1?e[i]+s*(e[i+1]-e[i])+t*(e[i+w]-e[i]):e[i+w+1]+(1-s)*(e[i+w]-e[i+w+1])+(1-t)*(e[i+1]-e[i+w+1])
 }
 function ellipses(numbers){
@@ -80,10 +81,15 @@ export function hole(i){
     sand.push({x:pin.x-side*(green.rx+1),d:len-16,rx:8,rd:6})
     if(i%3===1)sand.push({x:pin.x-8*side,d:len+18,rx:8,rd:4})
   }
-  function lie(x,d){
+  // Natural outlines: each ellipse gets its own wavy edge.
+  water.forEach((q,k)=>wavy(q,i*8+k,.10));sand.forEach((q,k)=>wavy(q,i*8+k+400,.17))
+  // Metres to the nearest sand, negative inside. A collar of turf keeps it off the green.
+  const toGreen=(x,d)=>(sqrt(inside(green,x,d))-1)*min(green.rx,green.rd)
+  const toSand=(x,d)=>{let v=60;for(const q of sand)v=min(v,edge(q,x,d));return v<8?collar(v,toGreen(x,d)):v}
+  function lie(x,d,round=false){
     if(abs(x)>96||d< -13||d>len+(i===0?19:23))return 'ob'
-    for(const q of water)if(inside(q,x,d)<=1)return 'water'
-    for(const q of sand)if(inside(q,x,d)<=1)return 'sand'
+    for(const q of water)if((round?inside(q,x,d)-1:edge(q,x,d))<=0)return 'water'
+    if(round?sand.some(q=>inside(q,x,d)<=1):toSand(x,d)<=0)return 'sand'
     if(inside(green,x,d)<=1)return 'green'
     if(abs(x)<=5&&abs(d)<=5)return 'tee'
     return d>=-5&&d<=len+2&&abs(x-center(d))<=width(d)?'fairway':'rough'
@@ -114,14 +120,27 @@ export function hole(i){
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   for(let j=0;j<2400&&trees.length<min(178,100+len*.16);j++){
     const x=186*rng()-93,d=rng()*(len+29)-9
-    if(abs(x-center(d))<width(d)+11||inside(green,x,d)<2.8||lie(x,d)!=='rough')continue
+    if(abs(x-center(d))<width(d)+11||inside(green,x,d)<2.8||lie(x,d,true)!=='rough')continue // the plain ellipses, so the trees stay where they were
     if(trees.some(q=>(q.x-x)**2+(q.d-d)**2<22))continue
     const h=7+11*rng()
     trees.push({x,d,h,r:1.5+(h-7)*.2+rng()*.25})
   }
-  const mesh=relief.get(i),saved=active(editId(i))
+  // The surveyed ground at half a metre, with the bunkers dug and the pond banks sloped (traps.js). Made once, when first needed.
+  const ground=()=>{
+    const m=relief.get(i);if(i>=18||m.made)return m.made??m
+    const g=finer(m.e,m.w,m.n),size=g.w*g.n,sandAt=distances(sand,g,-100,-15,6),waterAt=distances(water,g,-100,-15,24),greenAt=distances([green],g,-100,-15,6),teeAt=new Float32Array(size)
+    for(let k=0;k<size;k++){
+      const x=k%g.w*g.cell-100,d=Math.floor(k/g.w)*g.cell-15
+      teeAt[k]=max(abs(x),abs(d))-5
+      if(sandAt[k]<8)sandAt[k]=collar(sandAt[k],toGreen(x,d))
+      if(waterAt[k]<0)g.e[k]=sample(m,...(q=>[q.x,q.d])(water.find(q=>edge(q,x,d)<0)))
+    }
+    g.e=sculpt({...g,x0:-100,d0:-15,sand:sandAt,water:waterAt,green:greenAt,tee:teeAt,pin})
+    return m.made=Object.assign(g,{depths:{sand:sandAt,water:waterAt}})
+  }
+  const mesh=relief.has(i),saved=active(editId(i))
   if(saved)return editedHole({i,name,par,wind,trees,path:Array.from({length:21},(_,k)=>[center(len*k/20),len*k/20])},saved)
-  return {i,name,par,len,pin,wind,box:{x0:-100,x1:100,d0:-15,d1:len+25},center,width,height:mesh?(x,d)=>sample(mesh,x,d):height,mesh,lie,trees,water,sand,green}
+  return {i,name,par,len,pin,wind,box:{x0:-100,x1:100,d0:-15,d1:len+25},center,width,height:mesh?(x,d)=>sample(ground(),x,d):height,get mesh(){return mesh?ground():undefined},get depths(){return mesh?ground().depths:undefined},lie:(x,d)=>lie(x,d),toSand,trees,water,sand,green}
 }
 
 // ---------- settings ----------
@@ -214,10 +233,18 @@ export function powerToReach(h,k,metres,shape=0,height=0){
  for(let j=0,want=metres;j<4;j++){const got=flatPlan(k,power,shape,height,h).carry;if(abs(got-metres)<.4)break;want*=metres/max(1,got);power=powerFor(k,want)}
  return power
 }
+// The longest club that clears the bunker's lip on the way to the pin.
+function overLip(h,ball){
+ const a=Math.atan2(h.pin.x-ball.x,h.pin.d-ball.d),up=r=>h.height(ball.x+r*sin(a),ball.d+r*cos(a))-h.height(ball.x,ball.d)
+ let need=0;for(let r=.8;r<14;r+=.4)need=max(need,Math.atan2(up(r)+.1,r)*180/Math.PI)
+ const lean=isReal()?slopeLie(5,0,up(.1)*10).launch:0
+ let k=5;while(k<12&&(isReal()?deliver({club:k,level:settings.level}).launch+lean:.71*clubs[k].loft+8.5)<need+2)k++
+ return k
+}
 // The club for a distance: the shortest one that gets there without entering the risk zone.
 export function clubFor(h,ball,metres){
  const lie=h.lie(ball.x,ball.d);if(lie==='green')return 13
- const first=lie==='tee'?0:lie==='rough'?4:lie==='sand'?5:1
+ const first=lie==='tee'?0:lie==='rough'?4:lie==='sand'?max(5,overLip(h,ball)):1
  for(let k=12;k>first;k--)if(reachAt(k,1)*risk({club:k,lie,difficulty:settings.difficulty}).clean>=metres)return k
  return first
 }
@@ -258,7 +285,10 @@ function caddie(h,ball){
  const along=p=>{let near=1e9,best=0,rest=0;for(let k=h.path.length-1;k>=0;k--){const [x,d]=h.path[k];if(k<h.path.length-1)rest+=hypot(x-h.path[k+1][0],d-h.path[k+1][1]);const off=hypot(p.x-x,p.d-d);if(off<near){near=off;best=rest+off}}return best}
  function plan(goal){
   const want=distance(ball,goal),line=bearing(goal);let club=first
-  while(club<12&&reach[club+1]>=want*.98)club++
+  
+  // The last club that gets there. Out of a deep bunker the long clubs may hit the lip and carry less than a wedge.
+  let most=first;for(let k=first;k<13;k++){if(reach[k]>=want*.98)club=k;if(reach[k]>reach[most])most=k}
+  if(reach[club]<want*.98)club=most
   let aim=line,power=clamp(cap[club]*(want/max(1,reach[club]))**.62,.05,cap[club]),q
   for(let j=0;j<5;j++){
    q=trial({club,aim,power});const last=q.path.at(-1),got=distance(ball,last)

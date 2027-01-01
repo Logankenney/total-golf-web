@@ -332,19 +332,19 @@ server.listen(0,'127.0.0.1',async()=>{
     }
    }
   }else if(what==='mees'){
-   // The Mee editor: six Mees, changes that last, two players with their own Mee, and nothing in the round disturbed.
+   // The Mee editor: five Mees, changes that last, two players with their own Mee, and nothing in the round disturbed.
    const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('tg04mees'))),lab=p.locator('#meeLab'),b=(n,exact=true)=>lab.getByRole('button',{name:n,exact})
-   await p.click('#mees');assert.equal(await lab.locator('.meeLine button').count(),6);assert.equal(await lab.locator('.meeLine img').count(),6);await p.waitForTimeout(300);await pic('mees-editor')
-   for(const n of ['Birdie','Divot','Mully','Linka','Bogey','Ace']){await b(n).click();assert.equal(await lab.locator('h2').innerText(),n);if(shots){await p.waitForTimeout(200);await pic('mees-'+n)}}
+   await p.click('#mees');assert.equal(await lab.locator('.meeLine button').count(),5);assert.equal(await lab.locator('.meeLine img').count(),5);await p.waitForTimeout(300);await pic('mees-editor')
+   for(const n of ['Duff','Dot','Chip','Hana','Ace']){await b(n).click();assert.equal(await lab.locator('h2').innerText(),n);if(shots){await p.waitForTimeout(200);await pic('mees-'+n)}}
    for(const t of ['Hair','Face','Outfit','Body']){await b(t).click();assert(await lab.locator('.meeParts section').count()>1);await pic('mees-tab-'+t)}
-   await b('Bogey').click();await b('Hair').click();await b('Boater').click();await b('Rose').click();assert.match(await lab.locator('.meeName p').innerText(),/Your version of Bogey/)
+   await b('Ace').click();await b('Hair').click();await b('Visor').click();await b('Rose').click();assert.match(await lab.locator('.meeName p').innerText(),/Your version of Ace/)
    await b('Undo Changes').click();assert(await b('Undo Changes').isDisabled());await b('Beanie').click();await b('Take A Swing').click();await p.waitForTimeout(500);await b('Save').click();assert(!await lab.isVisible())
-   const one=await saved();assert.equal(one[0][2],'4');await p.reload();await p.waitForSelector('#play:enabled');await p.click('#mees');assert.equal(await lab.locator('h2').innerText(),'Bogey');await b('Hair').click();assert.equal(await b('Beanie').getAttribute('aria-pressed'),'true');await b('Ace').click();await b('Cancel').click();assert.deepEqual(await saved(),one);console.log('PASS six Mees, changes are saved, Cancel keeps the old one')
+   const one=await saved();assert.equal(one[0][2],'5');await p.reload();await p.waitForSelector('#play:enabled');await p.click('#mees');assert.equal(await lab.locator('h2').innerText(),'Ace');await b('Hair').click();assert.equal(await b('Beanie').getAttribute('aria-pressed'),'true');await b('Dot').click();await b('Cancel').click();assert.deepEqual(await saved(),one);console.log('PASS five Mees, changes are saved, Cancel keeps the old one')
    // Damaged data must never stop the game.
-   await p.evaluate(()=>localStorage.setItem('tg04mees','["m1zzz",{"a":1}]'));await p.reload();await p.waitForSelector('#play:enabled');await p.click('#mees');assert.equal(await lab.locator('h2').innerText(),'Birdie');await p.keyboard.press('Escape');console.log('PASS damaged saved Mee falls back to Birdie')
+   await p.evaluate(()=>localStorage.setItem('tg04mees','["m1zzz",{"a":1}]'));await p.reload();await p.waitForSelector('#play:enabled');await p.click('#mees');assert.equal(await lab.locator('h2').innerText(),'Duff');await p.keyboard.press('Escape');console.log('PASS damaged saved Mee falls back to Duff')
    // During a round: the editor changes the golfer and nothing else. Keys typed in it do not swing.
    await begin('quick');await p.waitForTimeout(300);await pic('mees-round');const was=await p.evaluate(()=>['distance','count','lie','clubname','pct'].map(i=>document.getElementById(i).textContent))
-   await p.click('#more');await p.click('#meeEdit');await lab.locator('canvas').focus();await p.keyboard.press('KeyQ');await p.keyboard.press('Space');await b('Mully').click();await b('Save').click()
+   await p.click('#more');await p.click('#meeEdit');await lab.locator('canvas').focus();await p.keyboard.press('KeyQ');await p.keyboard.press('Space');await b('Chip').click();await b('Save').click()
    assert.deepEqual(await p.evaluate(()=>['distance','count','lie','clubname','pct'].map(i=>document.getElementById(i).textContent)),was);assert.equal(await p.innerText('#swing'),'Swing');await p.waitForTimeout(200);await pic('mees-round-changed');await swing();assert(await shot());console.log('PASS edited during a round, the round is untouched');await home()
    // Two players, each with their own Mee.
    await p.selectOption('#mode','quick');await p.click('[data-players="2"]');await p.click('#mees');assert.equal(await lab.locator('.meeWho button').count(),2);await lab.locator('.meeWho button').nth(1).click();await b('Ace').click();await pic('mees-two-editor');await b('Save').click();const both=await saved();assert.equal(both[0][2]+both[1][2],'25')
@@ -366,6 +366,17 @@ server.listen(0,'127.0.0.1',async()=>{
     let first='';for(let k=0;k<14;k++){await swing();await p.waitForTimeout(30);if(!k){first=JSON.stringify((await shot()).carry/.9144|0)+' yd';if(shots&&[1,7,18].includes(n)){await p.waitForTimeout(250);await pic('glades-'+n+'-second')}}if(await p.locator('#modal').isVisible())break}
     const t=(await p.innerText('#info')).replace(/\s+/g,' '),s=+t.match(/(\d+) strokes/)[1];total+=s;console.log('hole',n,len,'first carry',first,'|',t.split('/').slice(0,3).join('/'));await home()
    }console.log('total',total,'strokes')
+  }else if(what==='course'){
+   // One surveyed course from its first hole to its last: course real folder id from to. Its ground is fetched hole by hole.
+   const id=process.argv[5]||'links',from=+(process.argv[6]||1),to=+(process.argv[7]||18),every=process.argv[8]!=='tee';
+   const {first,name}=await p.evaluate(async id=>{const c=(await import('./survey.js')).courses.find(c=>c.id===id);return {first:c.first,name:c.name}},id);
+   await p.selectOption('#mode','set');await p.selectOption('#venue',String(first));assert.match((await p.innerText('#start h1')).replace(/\s+/g,' '),new RegExp(name.replace(/^The /,''),'i'));if(from===1)await pic(id+'-front');
+   let total=0;for(let n=from;n<=to;n++){
+    await p.selectOption('#mode','quick');await p.selectOption('#course',String(first+n-1));await p.click('#play');await p.waitForSelector('#game:not([hidden])');await p.waitForFunction(()=>!document.querySelector('#play').disabled);await p.waitForTimeout(500);assert.match(await p.innerText('#holelabel'),new RegExp('Hole '+n+'\\b'));await pic(id+'-'+n);
+    if(every){for(let k=0;k<14;k++){await swing();await p.waitForTimeout(30);if(shots&&k===0){await p.waitForTimeout(200);await pic(id+'-'+n+'-second')}if(await p.locator('#modal').isVisible())break}
+     const t=(await p.innerText('#info')).replace(/\s+/g,' '),s=+t.match(/(\d+) strokes/)[1];total+=s;console.log(id,'hole',n,'|',t.split('/').slice(0,3).join('/'))}
+    await home()
+   }console.log('PASS',name,'holes',from,'to',to,every?total+' strokes':'opened')
   }else if(what==='still'){
    // One fixed frame of three Pines holes, to compare before and after a change.
    await p.evaluate(()=>{performance.now=()=>5000});for(const n of [0,8,15]){await p.selectOption('#course',String(n));await p.click('#play');await p.waitForTimeout(500);await p.locator('#view').evaluate(c=>c.style.zIndex=99999);await p.screenshot({path:path.join(shots,'still-'+n+'.png')});await p.locator('#view').evaluate(c=>c.style.zIndex='');await home()}

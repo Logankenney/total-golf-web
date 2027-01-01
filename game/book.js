@@ -1,19 +1,21 @@
 import {hole} from './links.js';
-import {courses} from './survey.js';
+import {courses,here as grounded,ready} from './survey.js';
 import {holeId,edit,active,refused,useOriginal,importText,commit,SOURCE} from './edits.js';
 const lists={pines:Array.from({length:20},(_,i)=>hole(i).name),glades:['Egret Walk', 'Cypress Crossing', 'The Levee', 'Live Oak Bend', 'Lily Pad', 'Blackwater', 'Kingfisher', 'Spanish Moss', 'Turtle Turn', 'High And Dry', 'Osprey Landing', 'Marsh Rabbit', 'Dragonfly', 'Right Bank', 'Deep Breath', 'Hard Bargain', 'Still Water', 'Long Way Home'],home:["Lakeside Opener","Palm Alley","Heron Point","Long Lagoon","Gator Bend","Trap Door","Bear's Den","The Jaws","Home Stretch"],legends:["Church Pews","The Plunge","Creekside","Golden Carry","Azalea Bend","Land's End","The Chasm","The Island","Bayside Finale"],...{"tour":["Opening Lane","Bank Shot","The Window","Pyramids","Double Waves","Middle Hill","Volcano","Lightning","Windmill","The Rods","Labyrinth","Plateau","The Bridge","The Pipe","Links Green","Lighthouse","Water Wheel","Grand Finale"],"garden":["Warm-Up","Dogleg","Bunker","The Spinner","Bridge","The Ridge","Gatekeeper","Zigzag","Grand Finale","Hourglass","Ice Rink","The Island","Downhill Run","Twin Streams","The Funnel","Double Gate","Switchback","The Gauntlet"]}};
 // changed: called after the player switches or imports a hole. free: false while a ball is moving.
 export function book(location,start,changed=()=>{},free=()=>true,classic=()=>{}){
  const $=id=>document.getElementById(id),series=$('series'),page=$('page'),atlas=$('atlas'),label=n=>String(n+1).padStart(2,'0');
- for(const [k,name] of Object.entries({pines:'The Pines + practice',glades:'The Glades',home:'Home Course',legends:'Legends Tour',tour:'Tour 18',garden:'Arcade Garden'}))series.add(new Option(name,k));
+ const more=courses.filter(c=>!lists[c.id]);for(const c of more)lists[c.id]=c.holes.map(h=>h.name);
+ for(const [k,name] of Object.entries({pines:'The Pines + practice',glades:'The Glades',...Object.fromEntries(more.map(c=>[c.id,c.name])),home:'Home Course',legends:'Legends Tour',tour:'Tour 18',garden:'Arcade Garden'}))series.add(new Option(name,k));
  $('layouts').textContent=Object.values(lists).reduce((n,l)=>n+l.length,0)+' Layouts';
  function show(){
   const k=series.value,i=+page.value,far=courses.find(c=>c.id===k),alpine=k==='pines',home=!$('start').hidden;
   $('plate').src='atlas/'+k+'-'+label(i)+'.jpg';$('plate').alt=lists[k][i];$('plate').title='Open full resolution';
   $('playHere').hidden=!home||k==='glades'&&!far;
   $('playHere').textContent=far?'Play This Hole':alpine?(i>17?'Start practice':'Play this hole'):'Play this hole';
-  $('folio').textContent='BLENDER  /  '+label(i)+' OF '+lists[k].length+(k==='glades'?'  /  Map Data © OpenStreetMap Contributors':'');
+  $('folio').textContent='BLENDER  /  '+label(i)+' OF '+lists[k].length+(far?'  /  '+far.credit:k==='glades'?'  /  Map Data © OpenStreetMap Contributors':'');
   $('elevation').replaceChildren();saved(k,i);
+  const at=far&&far.first+i;if(far&&!grounded(at)){$('elevation').textContent='Reading The Ground';ready(at).then(()=>{if(series.value===k&&+page.value===i)show()},()=>$('elevation').replaceChildren());return}
   if(alpine||far&&!far.holes[i].soon&&far.holes[i].data){
    const a=hole(alpine?i:far.first+i),line=Array.from({length:151},(_,j)=>{const d=a.len*j/150;return a.height(a.center(d),d)});
    const lo=Math.min(...line),hi=Math.max(...line),span=Math.max(1,hi-lo),dy=Math.round((line.at(-1)-line[0])*3.281);

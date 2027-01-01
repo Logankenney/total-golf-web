@@ -20,8 +20,10 @@ export function drawHoleMap(canvas,{h,goal,ball:b,pos,aim,path:trail,trailCount,
  const pts=Array.from({length:101},(_,n)=>{const d=h.len*n/100;return {d,x:h.center(d)}});
  if(f)ctx.drawImage(zonePicture(h),X(h.box.x0),Y(h.box.d1),(h.box.x1-h.box.x0)*w,(h.box.d1-h.box.d0)*z);else{path(pts,'#376142',79);path(pts,'#87b96a',52)}
  for(let q of h.trees)dot(q,'#4a7755',3);
- for(let q of h.water)dot(q,'#5095ac',q.rx*w,q.rd*z);
- for(let q of h.sand)dot(q,'#f0d9aa',q.rx*w,q.rd*z);
+ // The same wavy outlines as the ground (traps.js).
+ const blob=(q,color)=>{const {wave:a=[0,0,0],turn:t=[0,0,0]}=q;ctx.beginPath();for(let k=0;k<64;k++){const g=k/64*2*Math.PI,r=1+a[0]*Math.sin(2*g+t[0])+a[1]*Math.sin(3*g+t[1])+a[2]*Math.sin(5*g+t[2]);ctx.lineTo(X(q.x+q.rx*r*Math.cos(g)),Y(q.d+q.rd*r*Math.sin(g)))}ctx.fillStyle=color;ctx.fill()};
+ for(let q of h.water)blob(q,'#5095ac');
+ for(let q of h.sand)blob(q,'#f0d9aa');
  if(!f)dot(h.pin,'#b4d58c',23,20)
  cachedHole=h
  }

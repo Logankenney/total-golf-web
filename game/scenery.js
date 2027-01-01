@@ -5,6 +5,7 @@ import {margins} from './edges.js';
 import {forest} from './trees.js';
 import {grassPatch,groundMarks,rainfall} from './details.js';
 import {windAt} from './physics-real.js';
+import {hollows} from './traps.js';
 
 // Local, seeded assets. Replaying a hole keeps the same treeline and landmarks.
 const tau=Math.PI*2, clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
@@ -47,15 +48,15 @@ export function scenery(scene,h,look,renderer){
   for(let band=flat?2:0;band<3;band++){
     const n=band===0?1408:640, rows=band===0?52:19;
     const p=[],idx=[],c=[],phase=range(0,tau);
-    const radii=[1480,915,655],peaks=flat?[0,0,21]:[307,132,62];
-    const centerZ=-mid;
+    const radii=[1480,915,655],peaks=flat?[0,0,h.land?.hills??21]:[307,132,62];
+    const centerZ=-mid,rugged=h.land?Math.min(1,h.land.hills/21):1; // low land has a smooth skyline
     for(let j=0;j<=rows;j++){
       const u=j/rows;
       for(let i=0;i<=n;i++){
         const a=(i%n)/n*tau, b=a+phase+.09*(1-u)*Math.cos(a*13);
         const broad=.79+.19*Math.cos(b*4)+.12*Math.sin(b*7)+.07*Math.cos(b*11)+.05*Math.sin(b*31)+.021*Math.cos(b*68);
         const crag=.13*Math.abs(Math.sin(17*b))+.06*Math.sin(27*b)+.029*Math.cos(72*b)+.018*Math.cos(144*b)+.012*Math.sin(316*b)+.008*Math.cos(570*b);
-        const y=-58*(1-u)+peaks[band]*u*(broad+crag*(band?.82:1))+range(-1,1)*(band?2.2:4)+(band===2?Math.sin(a*151)*2+Math.sin(a*244)*1.8:0);
+        const y=-58*(1-u)+peaks[band]*u*(broad+crag*(band?.82:1))+rugged*(range(-1,1)*(band?2.2:4)+(band===2?Math.sin(a*151)*2+Math.sin(a*244)*1.8:0));
         const r=radii[band]*(.74+.24*u+.033*Math.sin(7*b)+.014*Math.sin(23*b)+.009*Math.cos(99*b));
         p.push(Math.sin(a)*r,y,centerZ-Math.cos(a)*r);
         if(i&&j){
@@ -130,10 +131,9 @@ export function scenery(scene,h,look,renderer){
   }
   // Still water: the scene drawn again from below the surface, at half size, on High.
   const ponds=h.fields?pools():h.water.map(q=>({x:q.x,d:q.d,y:h.height(q.x,q.d)}));
-  // Each separate stretch of water on a grid, largest first. A surveyed hole has one level, so one entry does.
+  // Each separate stretch of water on a grid, largest first. Ponds of one hole can stand at different heights.
   function pools(){
     const {water}=h.fields,{e,w,cell}=h.mesh,first=water.findIndex(v=>v<0);if(first<0)return [];
-    if(!h.edit)return [{y:e[first]}];
     const seen=new Uint8Array(water.length),out=[];
     for(let s=first;s<water.length;s++){
       if(seen[s]||water[s]>=0)continue;const todo=[s];seen[s]=1;let n=0,x=0,d=0,y=0;
@@ -146,6 +146,8 @@ export function scenery(scene,h,look,renderer){
   const turf=turfMaterial(h,look,{shadows,layout:fair,zones:zoneMaps()});
   function land(g,apron=false){
     const p=g.attributes.position,grid=apron?null:h.mesh?.e;
+    // Shade inside bunkers and under pond banks, worked out from the ground itself.
+    if(grid&&(h.fields||h.depths))g.setAttribute('hollow',new T.BufferAttribute(hollows(h,sun),2));
     if(grid){for(let i=0;i<p.count;i++)p.setY(i,grid[i])}else
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),d=-p.getZ(i);
@@ -163,7 +165,8 @@ export function scenery(scene,h,look,renderer){
     land(new T.PlaneGeometry(w,l,Math.ceil(w/6),Math.ceil(l/6)).rotateX(-Math.PI/2).translate(x,0,-d),true);
   }
   const trees=h.trees.map(t=>({...t,near:true}));
-  for(let j=0;j<900;j++){
+  const wild=h.land;
+  for(let j=0;j<(wild?.wild??900);j++){
     let x=range(x0-134,x1+134),d=range(d0-105,end+120);
     if(x>x0-2&&x<x1+2&&d>d0-3&&d<end+3)continue;
     const outside=Math.max(0,x0-x,x-x1,d0-d,d-end);
@@ -171,6 +174,7 @@ export function scenery(scene,h,look,renderer){
     const base=h.height(clamp(x,x0,x1),clamp(d,d0,end));
     if(flat){
       if(h.lie(clamp(x,x0,x1),clamp(d,d0,end))==='water')continue;
+      if(wild){const s=range(...wild.size),fir=rand()<wild.fir;if(h.lie(clamp(x,x0,x1),clamp(d,d0,end))!=='sand')trees.push({x,d,h:s,r:s*.2,wide:s*(fir?.26:.36),fir,y:base-.3,near:outside<26});continue}
       const palm=rand()<.4,s=range(.7,1.5);trees.push({x,d,h:(palm?9.1:9.5)*s,r:3*s,wide:(palm?3.27:4.7)*s,palm,y:base-.3,near:outside<26});continue;
     }
     const rise=outside*(.15+.077*Math.cos(x*.043+d*.031)+.04*Math.sin(d*.154-x*.12));

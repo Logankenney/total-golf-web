@@ -1,29 +1,31 @@
-// The Mee editor: pick one of the six, change its parts, see it from every side. It has its own small 3D view and gives it back when closed.
+// The Mee editor: pick one of the five, change its parts, see it from every side. It has its own small 3D view and gives it back when closed.
 import * as T from './three.module.js'
 import {golfer} from './golfer.js'
 import {MEES,PARTS,KEYS,EDITOR,pack,unpack,stock,changed} from './mees.js'
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
 const hex=c=>'#'+c.toString(16).padStart(6,'0')
 const GROUPS=[...new Set(KEYS.filter(k=>EDITOR.parts.includes(k)).map(k=>PARTS[k].group))]
-let faces=null // pictures of the six for the line-up, drawn once
+let faces=null // pictures of the five for the line-up, drawn once
 export function meeLab(dialog,{codes,names,colors,first=0,hand=1,still=false,save}){
  if(!EDITOR.on||dialog.open)return
  const now=codes.map(c=>unpack(c));let seat=first,group=GROUPS[0],turn=.5,spin=0,held=null,swing=-1,raf=0
  const canvas=el('canvas',{className:'meeView',tabIndex:0});canvas.setAttribute('role','img')
  let gl;try{gl=new T.WebGLRenderer({canvas,antialias:true,alpha:true})}catch{gl=null}
  const g=golfer(),scene=new T.Scene(),cam=new T.PerspectiveCamera(27,1,.1,30);scene.add(g.root);g.live(false);g.wink(!still)
- const at=new T.Vector3()
- // Pose and frame: feet at the middle of the view, turned by the player. close: the height of the head, for a portrait.
+ const at=new T.Vector3(),eye=new T.Vector3()
+ // Pose and frame: feet at the middle of the view, turned by the player. close: a portrait of the head.
  function draw(a=0,lag=0,angle=turn,close=0){
-  g.pose(a,lag,close?13:8);g.place(at.set(.5,0,0),0,hand);const d=close?1.9:4.1,mid=close?hand*.15:0,x=mid+hand*Math.cos(angle)*d
-  cam.position.set(x,close?close*.72:1.2,Math.sin(angle)*d);cam.lookAt(mid,close?close:.66,0);gl.render(scene,cam)
+  g.pose(a,lag,close?13:8);g.place(at.set(.5,0,0),0,hand)
+  if(close){g.eye(eye);cam.position.set(eye.x+hand*Math.cos(angle)*1.25,eye.y-.1,Math.sin(angle)*1.25);cam.lookAt(eye.x,eye.y+.02,0)}
+  else{cam.position.set(hand*Math.cos(angle)*6.2,1.75,Math.sin(angle)*6.2);cam.lookAt(0,.98,0)}
+  gl.render(scene,cam)
  }
  function size(w,h,ratio){gl.setPixelRatio(ratio);gl.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
  if(gl&&!faces){
-  size(150,150,1);g.mark(null);g.wink(false);faces=MEES.map(m=>{g.dress(m.look);draw(0,0,.42,.965*[.93,1,1.07][m.look.size]);return canvas.toDataURL()});g.wink(!still)
+  size(150,150,1);g.mark(null);g.wink(false);faces=MEES.map(m=>{g.dress(m.look);draw(0,0,.42,1);return canvas.toDataURL()});g.wink(!still)
  }
  const line=el('div',{className:'meeLine'}),tabs=el('div',{className:'meeTabs'}),parts=el('div',{className:'meeParts'}),who=el('div',{className:'meeWho'}),title=el('h2'),about=el('p')
- line.setAttribute('role','group');line.setAttribute('aria-label','The six Mees');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','What to change')
+ line.setAttribute('role','group');line.setAttribute('aria-label','The five Mees');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','What to change')
  const press=(b,on)=>(b.setAttribute('aria-pressed',on),b)
  const mine=()=>now[seat],code=()=>pack(mine().base,mine().look)
  function dress(){g.dress(mine().look);g.mark(names?colors[seat]:null);const m=MEES[mine().base],own=!changed(code());title.textContent=m.name;about.textContent=own?m.line:'Your version of '+m.name;canvas.setAttribute('aria-label',m.name+(own?'':', changed by you'));undo.disabled=own;wake()}

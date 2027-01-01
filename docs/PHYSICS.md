@@ -102,6 +102,7 @@ The flag, trees, grass, water and rain move with `windAt`, the same wind that mo
 | Rough and sand bounce | `SURFACE` | **estimate** |
 | Skidding friction | .4 to .8 | **estimate** |
 | Fairway, rough, sand roll | 1.15, 3.4, 7.5 m/s² | **estimate** |
+| Sand on a steep face | rolling resistance falls to 20% between a slope of .28 and .48, so the ball trickles to the floor (`FACE`) | **estimate**, near the angle at which dry sand slides |
 | Green roll | Stimp speed, 1.83 m/s release | [6] |
 | Hole radius | 54 mm | Rules of Golf |
 | Capture speed | 1.63 × (1 − (offset / radius)²) m/s | Holmes 1991 and Penner, as quoted in [7]. I did not read the originals |

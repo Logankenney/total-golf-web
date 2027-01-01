@@ -9,7 +9,7 @@ fs.rmSync(out,{recursive:true,force:true})
 fs.cpSync(game,out,{recursive:true,filter:f=>path.relative(game,f).split(path.sep)[0]!=='tools'})
 const page=path.join(out,'index.html'),was=fs.readFileSync(page,'utf8'),head='</title>'
 if(was.split(head).length!==2)throw Error('index.html has no single title')
-const about='A 3D golf game in the browser for one player, or two players taking turns on one device. 18-hole courses, match play, driving range, putting drills and classic mini golf.'
+const about='A 3D golf game in the browser for one player, or two players taking turns on one device. 18-hole courses, match play, driving range, putting drills and 36 mini golf holes to play from above or in 3D.'
 fs.writeFileSync(page,was.replace(head,head+`<meta name="description" content="${about}"><meta property="og:title" content="Total Golf"><meta property="og:description" content="${about}">`))
 fs.writeFileSync(path.join(out,'.nojekyll'),'')
 const files=fs.readdirSync(out,{recursive:true,withFileTypes:true}).filter(e=>e.isFile())

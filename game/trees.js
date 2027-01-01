@@ -162,21 +162,24 @@ function imageFor(id,make){
  return textures.get(id)
 }
 export function forest(trees,{look,flat,rand,ground}){
- const group=new T.Group(),kinds=flat?2:3,o=new T.Object3D(),sets=Array.from({length:kinds},()=>[]),jobs=[]
+ const group=new T.Group(),kinds=5,o=new T.Object3D(),sets=Array.from({length:kinds},()=>[]),jobs=[]
  const sum=look.mood.sun.map((s,i)=>.62*s*(1-look.mood.wet*.3)+look.mood.sky[i])
  const radius=look.quality.shadow>2048?108:76
  for(const t of trees){
-  const k=flat?+!!t.palm:floor(rand()*3)
-  const tint=new T.Color((flat?[0xfffdf0,0xffffff]:[0xcfdcd6,0xf2ecdc,0xf3e2bd])[k]).multiplyScalar(.72+.44*rand())
+  const q=flat&&!t.fir?+!!t.palm:floor(rand()*3),k=flat&&!t.fir?q:2+q
+  const tint=new T.Color([0xfffdf0,0xffffff,0xcfdcd6,0xf2ecdc,0xf3e2bd][k]).multiplyScalar(.72+.44*rand())
   const far=new T.Color(...sum).multiply(tint).multiplyScalar(.95)
-  sets[k].push({x:t.x,z:-t.d,y:t.y??ground(t.x,t.d),yaw:rand()*tau,w:t.wide??t.r,r:t.wide??t.r*1.12,h:t.h,tint,far,solid:false,near:t.near})
+  // A bush is the crown of a tree twice its height, sunk to the ground.
+  const tall=t.bush?t.h:0
+  sets[k].push({x:t.x,z:-t.d,y:(t.y??ground(t.x,t.d))-tall,yaw:rand()*tau,w:t.wide??t.r,r:t.wide??t.r*1.12,h:t.h+tall,tint,far,solid:false,near:t.near})
  }
  function instances(g,m,n,shadow){
   const a=new T.InstancedMesh(g,m,n);a.frustumCulled=false;a.castShadow=a.receiveShadow=shadow
   a.instanceMatrix.setUsage(T.DynamicDrawUsage);a.setColorAt(0,new T.Color());a.instanceColor.setUsage(T.DynamicDrawUsage)
   group.add(a);return a
  }
- sets.forEach((list,k)=>{
+ // Broadleaf, palm, then three kinds of conifer.
+ sets.forEach((list,q)=>{const flat=q<2,k=flat?q:q-2
   if(!list.length)return
   let real
   if(look.quality.solid){

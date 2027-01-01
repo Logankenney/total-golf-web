@@ -16,7 +16,7 @@ import {online,rules,newRound} from './online.js';
 import {scenery} from './scenery.js';
 import {makeLook,Governor,QUALITY,levelOf} from './look.js';
 import {golfBall} from './details.js';
-import {courses,loadCourses,editId} from './survey.js';
+import {courses,loadCourses,editId,here as grounded,ready as fetchGround} from './survey.js';
 import * as data from './tables.js';
 import * as edits from './edits.js';
 import * as helper from './helper.js';
@@ -75,15 +75,15 @@ function describe(){
  if(far)txt('desc',net.status==='on'?'You play here, the other player on their own device. '+(m==='match'?'Most holes wins':desc2(m).replace(/^Two players( take turns)?, /,'').replace(/^./,c=>c.toUpperCase())):net.status==='none'?'This needs both players signed in to Claude, on this same page':'Connecting to other players');
  if(m==='set')txt('desc',setSay()+'  ·  '+$('desc').textContent);
  $('venue').hidden=!canChoose(m)||!entries[100];
- const i=lineup(m),a=entries[i]||entries[0],wet=!!a.course;
- const holes=m==='set'?setIds().map(k=>entries[k]||a):entries.slice(wet?100:0,wet?118:18);
- $('start').querySelector('h1').firstChild.nodeValue=m==='rush'?'':m==='ladder'?'Target ':'The '
- txt('titleCourse',m==='rush'?'Tour Six':m==='ladder'?'Ladder':wet?'Glades':'Pines');$('seriesName').innerHTML='<i></i> '+(wet?'Lowland Series':'Alpine Series');
+ const i=lineup(m),a=entries[i]||entries[0],at=a.course,wet=!!at,own=wet&&at.id!=='glades',base=at?.first??0;
+ const holes=m==='set'?setIds().map(k=>entries[k]||a):entries.slice(base,base+18);
+ $('start').querySelector('h1').firstChild.nodeValue=m==='rush'?'':m==='ladder'?'Target ':wet&&!/^The /.test(at.name)?'':'The '
+ txt('titleCourse',m==='rush'?'Tour Six':m==='ladder'?'Ladder':wet?at.name.replace(/^The /,''):'Pines');$('seriesName').innerHTML='<i></i> '+(wet?at.series??'Lowland Series':'Alpine Series');
  if(m==='rush'||m==='ladder')$('seriesName').innerHTML='<i></i> '+(m==='rush'?'Pines × Glades':'Practice Series')
- const group=wet?'glades':'pines',id=String(i%100+1).padStart(2,'0');
+ const group=wet?at.id:'pines',id=String(i%100+1).padStart(2,'0');
  const src='atlas/'+group+'-'+id+'.jpg';
  if($('scoutImage').getAttribute('src')!==src)$('scoutImage').src=src;
- $('start').classList.toggle('lowland',wet);
+ $('start').classList.toggle('lowland',wet);$('start').classList.toggle('surveyed',own);$('start').style.setProperty('--plate',own?"url('atlas/"+group+"-cover.jpg')":'none');
  txt('scoutName',a.name);txt('scoutId',(i===18||i===19?'Practice':'Hole '+id+'  ·  Par '+a.par)+(a.edit?'  ·  Original view':''));
  txt('tag',holes.length+' Holes   ·   Par '+holes.reduce((s,k)=>s+k.par,0)+'   ·   '+holes.reduce((s,k)=>s+(k.card||yd(distance({x:0,d:0},k.pin))),0).toLocaleString()+' yd');
  if(m==='rush')txt('tag','6 holes   ·   Stableford   ·   Best '+(stats.rush||0)+' pts')
@@ -130,11 +130,12 @@ function courseList(){
  const group=(label,list)=>{const g=document.createElement('optgroup');g.label=label;g.append(...list.map(e=>{const o=new Option(two(num(e.i))+'   '+e.name+(e.edit?'  ·  Edited':''),e.i);o.disabled=!!e.soon;return o}));return g};
  for(const c of courses)c.holes.forEach((_,j)=>entries[c.first+j]=hole(c.first+j));
  for(let i=0;i<20;i++)entries[i]=hole(i);
+ const venue=$('venue').value;$('venue').replaceChildren(new Option('The Pines',0),...courses.map(c=>new Option(c.name,c.first)));$('venue').value=venue;if(!$('venue').value)$('venue').value='0';
  const chosen=$('course').value;$('course').replaceChildren(group('The Pines',entries.slice(0,18)),...courses.map(c=>group(c.name,entries.slice(c.first,c.first+c.holes.length))));if(chosen&&$('course').querySelector('option[value="'+chosen+'"]'))$('course').value=chosen;startList();
 }
 // Where a play through can start: the 18 holes of the chosen course.
 function startList(){const k=$('setFrom').value,base=selected();$('setFrom').replaceChildren(...range(0,18).map(j=>new Option('From '+two(j+1)+'   '+(entries[base+j]||entries[j]).name,j)));$('setFrom').value=k||0}
-courseList();$('course').onchange=()=>{$('venue').value=+$('course').value>=100?'100':'0';describe()};
+courseList();$('course').onchange=()=>{$('venue').value=String(100*Math.floor(+$('course').value/100));describe()};
 const listClubs=()=>{const k=$('club').value;$('club').replaceChildren(...clubs.map((c,i)=>new Option(c.name,i)));$('club').value=k||0};listClubs();
 // The graphics chip that draws the game. Windows picks it, not the game (UX.md).
 function chip(){
@@ -441,10 +442,14 @@ async function tee(){
  const r=roundData;let again=false;if(!r.shots)freshEdits();
  // The ground of this hole changed since its first stroke, so it starts again.
  const now=edits.stamp(editId(r.ids[r.idx]));if((r.edit??'')!==now&&(r.seats?r.seats.some(s=>s.shots):r.shots)){again=true;r.shots=r.player=0;if(r.seats){r.seats=freshSeats();takeSeat(r.honour)}}if(!r.shots)r.ball={x:0,d:0};r.edit=now;
- setPhase('open');$('play').disabled=true;txt('play','Opening');load(r.ids[r.idx]);think(r.ball);await Promise.all([teeKit.loaded,prepare().catch(e=>console.warn(e)),helper.answered(h,r.ball,grassAt())]);$('play').disabled=false;txt('play','Tee Off');if(mine!==visit)return;
+ setPhase('open');$('play').disabled=true;txt('play','Opening');
+ // The ground of a hole on the newer courses is fetched the first time it is opened.
+ const id=r.ids[r.idx];if(!grounded(id)){turnBanner('Opening The Course');try{await fetchGround(id)}catch(e){console.warn(e);if(mine===visit){$('play').disabled=false;txt('play','Tee Off');box('The Course Did Not Load','<p>Check the connection, then try again.</p>',[['Try Again',tee],['Clubhouse',home]])}return}turnBanner(null);if(mine!==visit){$('play').disabled=false;txt('play','Tee Off');return}}
+ load(id);think(r.ball);await Promise.all([teeKit.loaded,prepare().catch(e=>console.warn(e)),helper.answered(h,r.ball,grassAt())]);$('play').disabled=false;txt('play','Tee Off');if(mine!==visit)return;
  document.body.className=h.sky;b=r.ball;view=ctl.first?2:0;lastShot=null;trace.visible=false;message('');$('start').hidden=true;$('game').hidden=false;
  txt('holelabel',h.i<18||h.course?'Hole '+num(h.i)+'  ·  Par '+h.par+(h.edit?'  ·  Edited':''):h.edit?'Practice  ·  Edited':'Practice');txt('name',h.name);
  txt('wind',round(hypot(h.wind.x,h.wind.d)*2.237)+' mph');reset();turnBanner(h.i<100||h.course?h.name+'  ·  Par '+h.par:'');if(again)message('The Ground Changed. Hole Starts Again');
+ const next=r.ids[r.idx+1];if(next!=null&&!grounded(next))fetchGround(next).catch(()=>{});
 }
 // Edits that arrived since the last tee come in here, between holes.
 function freshEdits(){if(edits.commit())courseList()}
@@ -462,7 +467,7 @@ $('play').onclick=()=>{
 };
 $('resume').onclick=()=>{roundData=upgrade(structuredClone(resume),party.names.slice());tee()};
 const goTo=i=>{
- $('venue').value=i>=100?'100':'0';$('mode').value=i===18?'range':i===19?'putt':'quick';if(i<18||i>=100)$('course').value=i;describe();$('play').click()
+ $('venue').value=String(100*Math.floor(i/100));$('mode').value=i===18?'range':i===19?'putt':'quick';if(i<18||i>=100)$('course').value=i;describe();$('play').click()
 };
 const openBook=()=>book(()=>playing()?h.i:lineup($('mode').value),goTo,()=>{courseList();describe();if(playing()&&edits.stamp(editId(h.i))!==(h.edit||'')){tee();snapshot()}else if(!playing())load(0)},()=>!playing()||phase==='ready',openClassic);
 function setPhase(s){

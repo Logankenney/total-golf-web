@@ -48,7 +48,7 @@ export function readShot(o,height){
 const SET=['physics','difficulty','level','stimp','ground','temp','altitude'],SKY=['clear','dusk','wind','rain']
 export const rules=s=>Object.fromEntries(SET.map(k=>[k,s[k]]))
 export function readMatch(o,known){
- if(!o||typeof o!=='object'||!isId(o.id)||typeof o.m!=='string'||!canPair(o.m)||!SKY.includes(o.sky)||!Array.isArray(o.ids)||!int(o.ids.length,1,18)||!o.ids.every(i=>int(i,0,117)&&known(i))||!o.set||typeof o.set!=='object')return null
+ if(!o||typeof o!=='object'||!isId(o.id)||typeof o.m!=='string'||!canPair(o.m)||!SKY.includes(o.sky)||!Array.isArray(o.ids)||!int(o.ids.length,1,18)||!o.ids.every(i=>int(i,0,999)&&known(i))||!o.set||typeof o.set!=='object')return null
  const set={};for(const k of SET){const v=o.set[k];if(typeof v==='string'?!/^[a-z]{2,12}$/.test(v):!num(v))return null;set[k]=v}
  return {id:o.id,m:o.m,sky:o.sky,ids:o.ids.slice(),set,names:[0,1].map(k=>cleanName(o.names?.[k],k))}
 }

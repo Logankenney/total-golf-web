@@ -95,12 +95,12 @@ Also: `HIT` .07 s impact pause (`pines.js`), `PUTT_TOPS` and `SPANS` gauge scale
 
 ## The golfer is a Mee
 
-A Mee is an original character made for this game only: big head, glossy eyes, small body, drawn in code. Six come with the game: Birdie, Divot, Mully, Linka, Bogey and Ace. About 9,700 to 11,900 triangles each. Right-handed by default, standing left of the ball.
+A Mee is an original character made for this game only: real-life proportions (about seven heads tall, 1.2 to 1.9 m), drawn in code. Five come with the game: Duff, Dot, Chip, Hana and Ace. About 9,000 to 14,200 triangles each. Right-handed by default, standing left of the ball.
 
-- **Mees** on the first screen, or **Edit Mee** in the round menu: pick one of the six, then change body, hair, face and outfit (18 parts). Drag the Mee to turn it. Save keeps it on this device, Undo Changes brings the original back.
+- **Mees** on the first screen, or **Edit Mee** in the round menu: pick one of the five, then change body, hair, face and outfit (18 parts). Drag the Mee to turn it. Save keeps it on this device, Undo Changes brings the original back.
 - With two players each player has their own Mee, chosen at the top of the editor, and a ring in the player's colour at their feet. On two devices each device shows its own player's Mee to the other.
 - Editing during a round changes the looks and nothing else. No part changes the swing, the clubs or the ball.
-- `mees.js` is the data (the six, the parts, the saved codes), `golfer.js` draws, `mee-editor.js` and `mees.css` are the editor. To limit what players may change, edit `EDITOR` in `mees.js`: `on:false` closes the editor, and a part taken out of `parts` goes back to each Mee's own.
+- `mees.js` is the data (the five, the parts, the saved codes), `golfer.js` draws, `mee-editor.js` and `mees.css` are the editor. To limit what players may change, edit `EDITOR` in `mees.js`: `on:false` closes the editor, and a part taken out of `parts` goes back to each Mee's own.
 - The master copy is in Jarvis, `docs/total-golf/mees/`. `tools/golf_mees.py` there compares it with this folder.
 **Settings, Golfer, Left-Handed** mirrors the golfer, moves the gauge to the other side and swaps the words Draw and Fade. The ball flight does not change.
 The backswing follows the gauge. The club reaches the ball on the same frame that the ball leaves.
@@ -175,8 +175,9 @@ Everything here must keep working. The test that covers it is on the right.
 | Mees: pick, change, save, undo, two players, two devices | `mees`, `test-mees.mjs`, `online` |
 | Player level, greens, ground, temperature, altitude, risk zone, physics, graphics | `settings`, `auto` |
 | Replay, menu, scorecard, How To Play, Leave Round, leaving in mid-flight | `settings` |
-| Course Book, 92 layouts with pictures, play from the book | `book` |
+| Course Book, 146 layouts with pictures, play from the book | `book` |
 | The Glades, 18 surveyed holes | `glades`, `test-survey.mjs` |
+| Azalea Valley, Pacific Cliffs, Auld Links | `course real <pictures> <id> <from> <to>`, `test-survey.mjs 1 18 <id>` |
 | Aerial, flyover, caddie | `look` for aerial and flyover, the caddie plays every test shot |
 | Putt Putt and classic Full Golf | `classic` opens it and plays one swing. `fp.js` is unchanged |
 
@@ -241,13 +242,41 @@ node tools/bot-round.mjs real 35 tour 4   bot with a 35 ms press error
 
 Every course can be played as a set round: its holes in order, with no picking between them. The round is the whole course, or a stretch of 6 or 3 holes, and it can start at any hole. A stretch that runs past the last hole carries on at the first, so 6 holes from the 16th are 16, 17, 18, 1, 2, 3.
 
-Main game (The Pines, The Glades): the mode is **Play Through**, in the mode list and as the second featured mode. Three boxes sit beside it: the course, the number of holes (18, 6 or 3) and the start hole. The line under the players says which holes will be played, and the course line shows the par and length of that stretch. It is stroke play, saved after each shot like Championship 18, and Resume brings it back. With 2 Players, or 2 Devices on the web link, both play the same stretch. Front Nine, Back Nine, Championship 18 and every other mode are unchanged.
+Main game (The Pines, The Glades, Azalea Valley, Pacific Cliffs, Auld Links): the mode is **Play Through**, in the mode list and as the second featured mode. Three boxes sit beside it: the course, the number of holes (18, 6 or 3) and the start hole. The line under the players says which holes will be played, and the course line shows the par and length of that stretch. It is stroke play, saved after each shot like Championship 18, and Resume brings it back. With 2 Players, or 2 Devices on the web link, both play the same stretch. Front Nine, Back Nine, Championship 18 and every other mode are unchanged.
 
 In the code: `setIds()` in `pines.js` makes the hole list from the three boxes (`#venue`, `#setSpan`, `#setFrom`), and the round then runs on `roundData.ids` like any other. `set` is in `TWO` in `duo.js`, which is what allows two players and a match on two devices.
 
 Classic and mini golf (Tour 18, Arcade Garden, Home Course, Legends): two boxes beside the course box, the number of holes (the whole course, 6 or 3) and **From Hole**. Changing either starts a new round on that stretch. The scorecard dims the holes outside the stretch, the running score and the final line count only the stretch, and the best round is kept for whole courses only. The choice is remembered (`mg-round` in the browser's storage). In the code: `rFirst`, `rLen`, `inRound()` and `setRound()` in `classic.html`.
 
 Tests: `node tools/test-page.cjs set` (main game) and `node tools/test-classic-rounds.cjs` (classic).
+
+## Bunkers and water with depth
+
+`traps.js` shapes the ground once per hole, when the hole is first needed. The ball, the lie, the caddie, the picture and the shade all use that same ground. Numbers are in `TRAPS` at the top of the file.
+
+- **Bunkers** are dug 0.5 to 1.35 m below the turf (greenside a little deeper, fairway a little shallower). The face towards the pin is steep with a cut lip and a low mound behind it. The side towards the tee is a gentle way in. Floors are flatter than the hillside.
+- **Ponds** stand lower than before, and the turf slopes down to them. Under a hillside the bank is cut back so that it does not end in a cliff.
+- **The Pines** have wavy outlines instead of plain ellipses (`wavy()` and `edge()`, repeated in `turf.js` and `map.js`), and a half-metre grid instead of one metre. Trees stay where they were.
+- **The Glades** and other surveyed courses keep their outlines. A bunker the survey shows deeper stays that deep. Sand over 900 m² is a shallow waste area; if it touches water it is a beach and is left alone. A course or hole can set its own `bunkers: {depth, slope}` in its register (COURSES.md).
+- Groomed edges: every bunker has a mown band of turf round it (`band`, 0.9 m) and a thin, clean-cut lip. Sand never touches a green: a collar of turf (`collar`, 1.25 m) lies between them, in the picture and for the ball. Sand and green outlines are smoothed when a hole loads, and the turf rolls over into the sand. The numbers are in `TRAPS` in traps.js; the collar formula is repeated in turf.js.
+- Greens and tees are not changed. Course editor saves from before 31 December 2026 (Pines 4, 11 and 16) are sculpted when loaded; later saves keep their own heights.
+- **Drawing**: walls hide sky and sun from the sand (`hollows()`), rake lines, damp sand under the lip, and a pond bed that slopes away and fades with depth.
+
+Tests: `node tools/test-traps.mjs [from] [to]` (hole numbers 0 to 17 and 100 up).
+
+## Putt Putt on the Blender holes
+
+All 36 Putt Putt holes (Tour 18 and Arcade Garden) lie on their Blender file. `putt3d/<course>-NN.jpg` is the hole rendered from straight above, 8 x 5 Blender units = the 800 x 500 playing area, so every board, post and cup in the picture is where the ball meets it. `putt3d/<course>-NN.glb` is the same scene for the 3D view.
+
+- **From above** (the default): the picture lies under the live ball, flag, spinner, gates, moving water and aim line.
+- **Play In 3D** (button beside Change Game): the same hole from behind the ball, with the two-press swing and the follow camera of Full Golf. The choice is remembered (`mg-view-putt`).
+- Ball physics, scoring, rounds and the scorecard are unchanged.
+- Holes 6, 7 and 18 of Tour 18 have a saved version from the course editor. Both versions are rendered (`-e` is the saved one).
+- A hole you reshape in the built-in editor goes back to the drawn look, because its picture would no longer fit. `artKey()` in `classic.html` decides this.
+
+Rebuild after a layout change: `python3 tools/putt3d/dress.py <folder with the Atlas .blend files> tools/putt3d/holes.json <output folder> 1600 10 tour-09` (needs Blender's Python module `bpy`, numpy and Pillow; about 20 s a hole). It writes the .jpg, the .glb and a dressed .blend. Then run `tools/putt3d/small.mjs` on the .glb files (smaller numbers, same shapes). The source files are Rev 3's `assets/blender/Atlas`; the dressed ones are in `Rev6/media/Putt Putt Blender`.
+
+Tests: `node tools/test-putt3d.cjs [picture folder]` (`FROM` and `TO` pick part of the 36 holes).
 
 ## Library files are compact builds
 

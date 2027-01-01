@@ -26,7 +26,7 @@ const CSS=`
 #fpShot p{margin:2px 0 0;font-size:13px;font-weight:700}
 #fpTurn{position:absolute;left:10px;bottom:10px;display:flex;gap:6px}
 #fpSwingT{position:absolute;right:10px;bottom:10px}
-#fpPad{position:absolute;left:50%;bottom:12px;width:104px;height:104px;margin-left:-52px;border-radius:50%;border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink);cursor:pointer;
+#fpPad{text-align:center;line-height:1.1;position:absolute;left:50%;bottom:12px;width:104px;height:104px;margin-left:-52px;border-radius:50%;border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink);cursor:pointer;
   background:radial-gradient(circle at 35% 30%,#fff 0,#ffe98a 30%,#ffb52e 75%);display:flex;align-items:center;justify-content:center;font:20px "Lilita One","Baloo 2",sans-serif;user-select:none}
 #fpPad.live{cursor:grabbing;box-shadow:0 2px 0 var(--ink)}
 #fpMeter{position:absolute;left:calc(50% + 66px);bottom:14px;width:18px;height:100px;border:3px solid var(--ink);border-radius:9px;background:#fff;overflow:hidden}
@@ -67,7 +67,7 @@ export function init(api){
   scene.add(new THREE.HemisphereLight(0xffffff,0x7fd46a,1.7));
   const sun=new THREE.DirectionalLight(0xfff2cc,2.1);sun.position.set(5,10,4);scene.add(sun);
   const back=new THREE.Group();scene.add(back);
-  {const gd=new THREE.Mesh(new THREE.CircleGeometry(160,48),new THREE.MeshBasicMaterial({color:0x58c458}));gd.rotation.x=-Math.PI/2;gd.position.y=-.72;back.add(gd);
+  const gd=new THREE.Mesh(new THREE.CircleGeometry(160,48),new THREE.MeshBasicMaterial({color:0x58c458}));gd.rotation.x=-Math.PI/2;gd.position.y=-.72;back.add(gd);{
    let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
    const hm=new THREE.MeshToonMaterial({color:0x3fae4f}),cm=new THREE.MeshBasicMaterial({color:0xffffff,fog:false});
    for(let i=0;i<16;i++){const a=i/16*6.283+rnd()*.3,r=48+rnd()*22,h=5+rnd()*8,c=new THREE.Mesh(new THREE.ConeGeometry(9+rnd()*8,h,7),hm);c.position.set(Math.cos(a)*r,h/2-.8,Math.sin(a)*r-8);back.add(c)}
@@ -81,13 +81,36 @@ export function init(api){
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1.2,6),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.55,fog:false}));scene.add(beam);
 
   const loader=new GLTFLoader(),ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),v0=new THREE.Vector3(),v1=new THREE.Vector3(),mat=new THREE.Matrix4();
-  let cur=null,wantKey='',active=false,lastY=0;
+  let cur=null,wantKey='',active=false,lastY=0,M=-1,z3=1; // M: which way the game's +y goes on screen (1 right, -1 left on the older mirrored holes). z3: camera distance
+  const tex=new THREE.TextureLoader();
+  // Putt Putt: ground and boards wear the Blender render itself, planting keeps its own colours, and the moving parts are built here.
+  function dressPutt(root,ent,g){
+    const map=tex.load(ent.img);map.flipY=false;map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
+    root.rotation.y=Math.PI/2;const grounds=[];
+    root.traverse(o=>{if(!o.isMesh)return;const n=o.name.split('.')[0];
+      o.material=n.startsWith('props')?new THREE.MeshLambertMaterial({vertexColors:true}):new THREE.MeshBasicMaterial({map});
+      if(n.startsWith('play_surface')||n.startsWith('decor_terrain'))grounds.push(o)});
+    const H=api.H(),live=new THREE.Group(),box=(w,h,l,c)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,l),new THREE.MeshLambertMaterial({color:c})),at=(o,x,y,z)=>{o.position.set((x-400)/100,z,(y-250)/100);live.add(o);return o};
+    root.add(live);root.updateMatrixWorld(true);cur={root,grounds,k:ent.k,sx:ent.sx,sy:ent.sy,live,arms:[],gates:[]};
+    const high=(x,y)=>ground(wx(y),wz(x)),[cx,cy]=H.cup,cz=high(cx,cy);
+    at(new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.62,8),new THREE.MeshLambertMaterial({color:0xf4f1e6})),cx,cy,cz+.31);
+    const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute([0,.07,0,0,-.07,0,.24,0,0],3));
+    cur.flag=at(new THREE.Mesh(fg,new THREE.MeshBasicMaterial({color:0xe8402c,side:THREE.DoubleSide})),cx,cy,cz+.55);
+    for(const s of H.spin||[]){const a=new THREE.Group(),z=high(s[0],s[1]);a.add(box(s[2]/50+.1,.1,.1,0xd9402c));const c=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.16,16),new THREE.MeshLambertMaterial({color:0xe9dfc8}));a.add(c);cur.arms.push(at(a,s[0],s[1],z+.08))}
+    for(const s of H.slide||[]){const q=at(box(s[1]/100,.3,s[2]/100,0xc48a4a),s[0],s[3],high(s[0],250)+.15);cur.gates.push(q)}
+    if(H.name==='Windmill'){const a=new THREE.Group();for(let i=0;i<4;i++){const b=new THREE.Group(),arm=box(.03,.62,.025,0x5a3c22),sail=box(.15,.48,.012,0xf3ead2);arm.position.y=.31;sail.position.set(.085,.36,0);b.add(arm,sail);b.rotation.z=i*Math.PI/2;a.add(b)}cur.sails=at(a,420,133,.93)}
+  }
+  function moveLive(){
+    const A=api.arms(),G=api.gates();cur.arms.forEach((a,i)=>a.rotation.y=-A[i]);cur.gates.forEach((q,i)=>{if(G[i])q.position.z=(G[i].y+G[i].h/2-250)/100});
+    if(cur.sails)cur.sails.rotation.z=-api.t*.9;cur.flag.rotation.y=Math.sin(api.t*1.7)*.18;
+  }
   function startLoad(key,ent){
-    $('fpLoad').hidden=false;
+    $('fpLoad').hidden=false;$('fpLoad').textContent='Loading Hole';
     loader.load(ent.glb,g=>{
       if(wantKey!==key)return;
-      if(cur){scene.remove(cur.root);cur.root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}
-      const root=g.scene,grounds=[];
+      if(cur){scene.remove(cur.root);cur.root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}})}
+      const root=g.scene,grounds=[];M=ent.m||-1;z3=ent.m?1.55:1;gd.position.y=ent.m?-.1:-.72;gd.material.color.set(ent.m?0x568f3c:0x58c458);
+      if(ent.m){scene.add(root);dressPutt(root,ent);cur.key=key;$('fpLoad').hidden=true;newHole=true;return}
       root.traverse(o=>{if(!o.isMesh)return;const m=o.material;
         o.material=new THREE.MeshToonMaterial({color:m.color,vertexColors:!!o.geometry.attributes.color,transparent:m.opacity<1,opacity:m.opacity,side:THREE.DoubleSide});
         if(o.name==='play_surface'||o.name==='decor_terrain'||o.parent?.name==='play_surface'||o.parent?.name==='decor_terrain')grounds.push(o)});
@@ -100,7 +123,7 @@ export function init(api){
     ray.set(v0.set(X,60,Z),down);const hit=ray.intersectObjects(cur.grounds,false)[0];
     return hit?(lastY=hit.point.y):lastY;
   }
-  const wx=y=>-(y-cur.sy)/cur.k,wz=x=>-(x-cur.sx)/cur.k;
+  const wx=y=>M*(y-cur.sy)/cur.k,wz=x=>-(x-cur.sx)/cur.k;
   function toWorld(x,y,z,out){const X=wx(y),Z=wz(x);return out.set(X,ground(X,Z)+z/cur.k,Z)}
 
   // ---------- state ----------
@@ -119,7 +142,7 @@ export function init(api){
 
   function swing(p,ang,meta){
     const s=api.s;if(!canSwing(s)||p<.06)return;
-    const lofted=api.CLUBS()[s.club].loft>0,a=aimA-ang*.12,bend=lofted?-(ang/.61)*.13:0;
+    const lofted=api.CLUBS()[s.club].loft>0,a=aimA+M*ang*.12,bend=lofted?M*(ang/.61)*.13:0;
     shot={x:s.ball.x,y:s.ball.y,dx:Math.cos(aimA),dy:Math.sin(aimA),apex:0,bend,ang,p,club:api.CLUBS()[s.club].name,lofted,n:api.shots().length};
     tracer.count=tN=0;$('fpShot').hidden=true;
     if(api.swing(Math.cos(a),Math.sin(a),p,bend)&&meta)strokeMeter(meta,p,ang);
@@ -166,7 +189,7 @@ export function init(api){
   pad.tabIndex=0;
   pad.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!e.repeat)buttonSwing()}});
   c3.addEventListener('pointerdown',e=>{if(intro){intro=0;return}dragAim={x:e.clientX};c3.setPointerCapture(e.pointerId);api.wake?.()});
-  c3.addEventListener('pointermove',e=>{if(!dragAim)return;if(!keyCharge&&canSwing(api.s))aimA-=(e.clientX-dragAim.x)*.0035;else clock.nudge((e.clientX-dragAim.x)/75,0);dragAim.x=e.clientX});
+  c3.addEventListener('pointermove',e=>{if(!dragAim)return;if(!keyCharge&&canSwing(api.s))aimA+=M*(e.clientX-dragAim.x)*.0035;else clock.nudge((e.clientX-dragAim.x)/75,0);dragAim.x=e.clientX});
   c3.addEventListener('pointerup',()=>dragAim=null);c3.addEventListener('pointercancel',()=>dragAim=null);
   const hold=(id,v)=>{const b=$(id);b.addEventListener('pointerdown',e=>{turn=v;b.setPointerCapture(e.pointerId)});for(const n of['pointerup','pointercancel'])b.addEventListener(n,()=>turn=0)};
   hold('fpL',-1);hold('fpR',1);
@@ -184,20 +207,20 @@ export function init(api){
   // ---------- shot card ----------
   function shotCard(s){
     const L=api.shots(),r=L[L.length-1];if(!shot||!r||L.length<=shot.n&&L.length<500){shot=null;return}
-    const yd=m=>Math.round(m*100/api.YD),lat=-((s.ball.x-shot.x)*-shot.dy+(s.ball.y-shot.y)*shot.dx),cv=Math.round(Math.abs(lat)/api.YD);
-    const w=api.H().wind||[0,0],wl=-(Math.cos(w[1])*-shot.dy+Math.sin(w[1])*shot.dx)*w[0],wm=api.mph(w[0]);
+    const yd=m=>api.putt?Math.round(m*10)/10:Math.round(m*100/api.YD),lat=M*((s.ball.x-shot.x)*-shot.dy+(s.ball.y-shot.y)*shot.dx),un=api.putt?' m':' yd',pu=api.putt?100:api.YD,cv=api.putt?Math.round(Math.abs(lat)/10)/10:Math.round(Math.abs(lat)/api.YD);
+    const w=api.H().wind||[0,0],wl=M*(Math.cos(w[1])*-shot.dy+Math.sin(w[1])*shot.dx)*w[0],wm=api.mph(w[0]);
     let why='Clean strike, it flew about as assumed';
     const lieN={sand:'sand',rough:'rough',brush:'brush',greenRough:'green rough'}[r.lie];
     if(r.end==='water')why='It found the water';
     else if(r.end==='oob'||r.end==='penalty')why='It finished out of play';
     else if(r.end==='holed')why='Right in the cup';
-    else if(shot.lofted&&Math.abs(shot.ang)>=.07&&Math.sign(-shot.bend)===Math.sign(lat))why='Your flick went '+(shot.ang>0?'right':'left')+' of straight, so it '+(shot.ang>0?'sliced':'hooked');
+    else if(shot.lofted&&Math.abs(shot.ang)>=.07&&Math.sign(M*shot.bend)===Math.sign(lat))why='Your flick went '+(shot.ang>0?'right':'left')+' of straight, so it '+(shot.ang>0?'sliced':'hooked');
     else if(shot.lofted&&wm>=4&&Math.abs(wl)>w[0]*.4&&Math.sign(wl)===Math.sign(lat)&&cv>=2)why='A '+wm+' mph wind carried it '+(lat>0?'right':'left');
     else if(lieN)why='The '+lieN+' took speed off the club';
     else if(shot.lofted&&wm>=4&&Math.abs(wl)<=w[0]*.4)why=(Math.cos(w[1])*shot.dx+Math.sin(w[1])*shot.dy>0?'A helping':'A hurting')+' wind of '+wm+' mph changed the carry';
-    else if(!shot.lofted&&cv>=1)why='The slope turned it '+(lat>0?'right':'left');
-    const row=shot.lofted?[['Carry',yd(r.carryM)+' yd'],['Total',yd(r.totalM)+' yd'],['Apex',Math.round(shot.apex/api.YD)+' yd'],['Curve',cv?cv+' yd '+(lat>0?'R':'L'):'0 yd']]
-      :[['Rolled',yd(r.totalM)+' yd'],['Break',cv?cv+' yd '+(lat>0?'R':'L'):'0 yd'],['Power',Math.round(shot.p*100)+'%']];
+    else if(!shot.lofted&&cv>=(api.putt?.3:1))why=(api.putt&&!api.H().hills&&!api.H().slope&&!api.H().height?'It came off a board to the ':'The slope turned it ')+(lat>0?'right':'left');
+    const row=shot.lofted?[['Carry',yd(r.carryM)+un],['Total',yd(r.totalM)+un],['Apex',(api.putt?Math.round(shot.apex/10)/10:Math.round(shot.apex/pu))+un],['Curve',cv?cv+un+' '+(lat>0?'R':'L'):'0'+un]]
+      :[['Rolled',yd(r.totalM)+un],['Break',cv?cv+un+' '+(lat>0?'R':'L'):'0'+un],['Power',Math.round(shot.p*100)+'%']];
     const el=$('fpShot');el.textContent='';
     const tb=document.createElement('table'),a=tb.insertRow(),b=tb.insertRow();
     for(const[k,v]of row){const th=document.createElement('th');th.textContent=k;a.append(th);b.insertCell().textContent=v}
@@ -214,7 +237,7 @@ export function init(api){
     if(key!==wantKey){wantKey=key;startLoad(key,ent)}
     const w=c3.clientWidth,h=c3.clientHeight;if(w!==W0||h!==H0){W0=w;H0=h;R.setSize(w,h,false);cam.aspect=w/Math.max(1,h);cam.updateProjectionMatrix()}
     if(!cur||cur.key!==key){if(cur)cur.root.visible=false;ballM.visible=shadow.visible=guide.visible=ring.visible=beam.visible=false;tracer.count=0;R.render(scene,cam);return}
-    cur.root.visible=true;
+    cur.root.visible=true;if(cur.live)moveLive();
     const hh=api.H(),ready=canSwing(s);
     if(newHole||s.hole!==prevHole){clearSwing();intro=1e-6;tracer.count=tN=0;$('fpShot').hidden=true;newHole=false;prevHole=s.hole;aimA=playAngle(s)}
     if(s.state!==prevState){
@@ -222,7 +245,7 @@ export function init(api){
       if(prevState==='moving'||prevState==='splash'||prevState==='sunk')if(s.state!=='moving'&&s.state!=='splash'&&s.state!=='sunk')shotCard(s);
       prevState=s.state;
     }
-    if(ready&&!keyCharge)aimA-=(turn||keyTurn)*dt*.8;
+    if(ready&&!keyCharge)aimA+=M*(turn||keyTurn)*dt*.8;
     if(keyCharge){
       const now=performance.now(),q=clock.read(now);
       if(q.expired||keyCharge.club!==s.club||!ready)clearSwing();
@@ -234,7 +257,7 @@ export function init(api){
     toWorld(s.ball.x,s.ball.y,Math.max(0,s.ball.z),b3);const gy=lastY;
     const sunk=s.state==='sunk'||s.state==='holed';
     ballM.visible=!sunk&&s.state!=='splash';shadow.visible=ballM.visible;
-    ballM.position.set(b3.x,b3.y+.03,b3.z);shadow.position.set(b3.x,gy+.006,b3.z);
+    const br=api.putt?api.BR()/100:.03;ballM.position.set(b3.x,b3.y+br,b3.z);shadow.position.set(b3.x,gy+.006,b3.z);
     toWorld(hh.cup[0],hh.cup[1],0,c3v);
     // tracer
     if(s.state==='moving'&&shot){
@@ -260,24 +283,24 @@ export function init(api){
     const putt=api.CLUBS()[s.club].loft===0,dCup=Math.hypot(hh.cup[0]-s.ball.x,hh.cup[1]-s.ball.y);
     let fov=58,rate=7;
     if(intro){intro+=dt/3.2;const u=Math.min(1,intro),e=u*u*(3-2*u);
-      v0.set(c3v.x+dy*1.6,0,c3v.z+dx*1.6);v1.set(b3.x+dy*.95,0,b3.z+dx*.95);want.lerpVectors(v0,v1,e);
+      v0.set(c3v.x-M*dy*1.6*z3,0,c3v.z+dx*1.6*z3);v1.set(b3.x-M*dy*.95*z3,0,b3.z+dx*.95*z3);want.lerpVectors(v0,v1,e);
       want.y=b3.y+.38+(c3v.y-b3.y+.5)*(1-e)+2*Math.sin(Math.PI*u);
-      look.lerpVectors(c3v,v1.set(b3.x-dy*4,b3.y+.15,b3.z-dx*4),e);rate=30;if(u>=1)intro=0}
+      look.lerpVectors(c3v,v1.set(b3.x+M*dy*4,b3.y+.15,b3.z-dx*4),e);rate=30;if(u>=1)intro=0}
     else if(s.state==='moving'||s.state==='splash'){
       const sp=Math.hypot(s.vel.x,s.vel.y),ux=sp>30?s.vel.x/sp:dx,uy=sp>30?s.vel.y/sp:dy,near=!s.fly&&dCup<170;
-      want.set(b3.x+uy*(near?.8:1.25),b3.y+(near?.34:.42),b3.z+ux*(near?.8:1.25));look.copy(b3);if(near){look.lerp(c3v,.4);fov=46}
+      want.set(b3.x-M*uy*(near?.8:1.25)*z3,b3.y+(near?.34:.42)*z3*z3,b3.z+ux*(near?.8:1.25)*z3);look.copy(b3);if(near){look.lerp(c3v,.4);fov=46}
       rate=s.fly?2.6:3.2;
-    }else if(sunk){want.set(c3v.x+dy*.9,c3v.y+.4,c3v.z+dx*.9);look.copy(c3v);fov=44;rate=3}
-    else{const bk=putt?.7:.95,ht=putt?.3:.38;want.set(b3.x+dy*bk,b3.y+ht,b3.z+dx*bk);look.set(b3.x-dy*4,b3.y+(putt?.02:.22),b3.z-dx*4);if(putt&&dCup<200)fov=50;rate=9}
+    }else if(sunk){want.set(c3v.x-M*dy*.9*z3,c3v.y+.4*z3,c3v.z+dx*.9*z3);look.copy(c3v);fov=44;rate=3}
+    else{const bk=putt?.7:.95,ht=putt?.3:.38;want.set(b3.x-M*dy*bk*z3,b3.y+ht*z3*z3,b3.z+dx*bk*z3);look.set(b3.x+M*dy*4,b3.y+(api.putt?-.95:putt?.02:.22),b3.z-dx*4);if(putt&&dCup<200)fov=50;rate=9}
     const gc=ground(want.x,want.z);if(want.y<gc+.16)want.y=gc+.16;lastY=gy;
     const kf=1-Math.exp(-rate*dt);camPos.lerp(want,kf);camLook.lerp(look,1-Math.exp(-(rate+4)*dt));
     cam.position.copy(camPos);cam.lookAt(camLook);
     if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*(1-Math.exp(-3*dt));cam.updateProjectionMatrix()}
-    const dc=cam.position.distanceTo(ballM.position);ballM.scale.setScalar(Math.max(1,Math.min(7,dc/2.4)));shadow.scale.setScalar(Math.max(1,Math.min(5,dc/3)));
+    const dc=cam.position.distanceTo(ballM.position);ballM.scale.setScalar(br/.03*Math.max(1,Math.min(7,dc/(api.putt?4:2.4))));shadow.scale.setScalar(br/.03*Math.max(1,Math.min(5,dc/(api.putt?4:3))));
     R.render(scene,cam);
     // HUD
     const c=api.CLUBS()[s.club];setTxt('fpClubN',c.name);setTxt('fpClubD',(putt?'Assumed Roll ':'Assumed Carry ')+api.dist(api.maxCarry(s.club)*(putt?1:1)));setTxt('fpLie',api.lie()+' · Pin '+api.dist(dCup));
-    const wd=hh.wind||[0,0],wm=api.mph(wd[0]);setTxt('fpWindV',wd[0]>20?wm+' mph':'Calm');$('fpWindA').style.transform=`rotate(${-(wd[1]-aimA)*180/Math.PI}deg)`;$('fpWindA').style.opacity=wd[0]>20?1:.25;
+    const wd=hh.wind||[0,0],wm=api.mph(wd[0]);setTxt('fpWindV',wd[0]>20?wm+' mph':'Calm');$('fpWindA').style.transform=`rotate(${M*(wd[1]-aimA)*180/Math.PI}deg)`;$('fpWindA').style.opacity=wd[0]>20?1:.25;
     $('fpMeter').firstElementChild.style.height=Math.round(cap*100)+'%';setTxt('fpPow',Math.round(cap*100)+'%');
     const show=ready&&!sunk;for(const id of['fpPad','fpMeter','fpPow','fpTurn'])$(id).style.visibility=show?'visible':'hidden';
     const m=s.msg,me=$('fpMsg');if(m){me.hidden=false;me.classList.toggle('next',!!m.next);setTxt2(me.firstElementChild,m.text||'');setTxt2(me.lastElementChild,m.sub||'');me.lastElementChild.style.display=m.sub?'':'none'}else me.hidden=true;

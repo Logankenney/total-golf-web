@@ -1,8 +1,9 @@
 // Course editor saves. Finds them, checks them and says which one a hole should use. The contract is in EDITS.md.
 // Sources: import (a file picked by the player) and built (resources/edits). The newest valid one wins. Nothing here uses the network.
-export const HOLES={pines:20,glades:18,home:9,legends:9,tour:18,garden:18}
+export const HOLES={pines:20,glades:18,azalea:18,pacific:18,links:18,home:9,legends:9,tour:18,garden:18}
 export const SOURCE={import:'Imported',built:'Built In'}
 export const LIMITS={cells:2e6,text:4e7,span:2000,rise:300,line:400,classic:20000}
+const SCULPTED=Date.UTC(2026,11,31) // saves from before this day still have flat bunkers and banks; traps.js shapes them
 const MINI=['home','legends','tour','garden'],ZONES=new Set([0,1,2,21,22,23,24,25,31,32,33,34]),{abs,hypot,round,min}=Math
 const num=(v,lim=1e6)=>typeof v==='number'&&Number.isFinite(v)&&abs(v)<=lim,int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const list=(p,n,lim)=>Array.isArray(p)&&p.length>=n&&p.slice(0,n).every(v=>num(v,lim))
@@ -42,7 +43,7 @@ export function check(j,id){
  const u=(j.tee[0]-g.x0)/g.cell,t=(j.tee[1]-g.y0)/g.cell,a=min(g.cols-2,Math.floor(u)),b=min(g.rows-2,Math.floor(t)),k=b*g.cols+a,s=u-a,q=t-b
  const zero=s+q<=1?h(k)+s*(h(k+1)-h(k))+q*(h(k+g.cols)-h(k)):h(k+g.cols+1)+(1-s)*(h(k+g.cols)-h(k+g.cols+1))+(1-q)*(h(k+1)-h(k+g.cols+1))
  for(let i=0;i<n;i++){e[i]=h(i)-zero;if(abs(e[i])>LIMITS.rise)throw Error('The ground is too steep to be right')}
- return {id,e,zone,cols:g.cols,rows:g.rows,cell:g.cell,x0:g.x0,y0:g.y0,tee:j.tee.slice(0,2),pin:j.pin.slice(0,2),line:line.map(p=>[p.x,p.y])}
+ return {id,e,zone,cols:g.cols,rows:g.rows,cell:g.cell,x0:g.x0,y0:g.y0,tee:j.tee.slice(0,2),pin:j.pin.slice(0,2),line:line.map(p=>[p.x,p.y]),flat:Date.parse(j.saved)<SCULPTED}
 }
 // The fields a mini golf hole takes from an edit, in the classic game's own pixels.
 function classic(c){
